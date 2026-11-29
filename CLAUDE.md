@@ -30,7 +30,7 @@ npm install
 npm run dev          # app at http://localhost:5173 (needs .env.local, see .env.example)
 npm run build        # type-check + production build
 npm test             # vitest
-npm run db:test      # apply migrations + run SQL tests against a plain local Postgres (see scripts/db-test.sh)
+npm run db:test      # apply migrations + run SQL tests on a plain Postgres (needs PGHOST/PGPORT/PGUSER; see scripts/db-test.sh)
 ```
 
 With the Supabase CLI and Docker installed you can instead run `npx supabase start` and `npx supabase db reset`

@@ -1,122 +1,45 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { Navigate, Route, Routes } from 'react-router-dom'
+import type { ReactNode } from 'react'
+import { useAuth } from './lib/auth'
+import { supabaseConfigured } from './lib/supabase'
+import { AppShell } from './components/AppShell'
+import { Loading } from './components/ui'
+import { LoginPage, NoProfilePage, NotConfiguredPage } from './pages/LoginPage'
+import { HomePage } from './pages/HomePage'
+import { MyCredentialsPage } from './pages/MyCredentialsPage'
+import { CompanySettingsPage } from './pages/settings/CompanySettingsPage'
+import { TeamMemberPage, TeamPage } from './pages/settings/TeamPage'
+import { PurveyorDetailPage, PurveyorsPage } from './pages/settings/PurveyorsPage'
+import { RulesPage } from './pages/settings/RulesPage'
+import { AuditLogPage } from './pages/settings/AuditLogPage'
 
-function App() {
-  const [count, setCount] = useState(0)
-
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+function OwnerOnly({ children }: { children: ReactNode }) {
+  // UI guard only; the database enforces the same rule with row-level security.
+  const { isOwner } = useAuth()
+  return isOwner ? <>{children}</> : <Navigate to="/" replace />
 }
 
-export default App
+export default function App() {
+  const { session, loading, profile, signOut } = useAuth()
+  if (!supabaseConfigured) return <NotConfiguredPage />
+  if (loading) return <Loading />
+  if (!session) return <LoginPage />
+  if (!profile || !profile.active) return <NoProfilePage onSignOut={signOut} />
+
+  return (
+    <Routes>
+      <Route element={<AppShell />}>
+        <Route index element={<HomePage />} />
+        <Route path="me" element={<MyCredentialsPage />} />
+        <Route path="settings/company" element={<OwnerOnly><CompanySettingsPage /></OwnerOnly>} />
+        <Route path="settings/team" element={<OwnerOnly><TeamPage /></OwnerOnly>} />
+        <Route path="settings/team/:id" element={<OwnerOnly><TeamMemberPage /></OwnerOnly>} />
+        <Route path="settings/purveyors" element={<OwnerOnly><PurveyorsPage /></OwnerOnly>} />
+        <Route path="settings/purveyors/:id" element={<OwnerOnly><PurveyorDetailPage /></OwnerOnly>} />
+        <Route path="settings/rules" element={<OwnerOnly><RulesPage /></OwnerOnly>} />
+        <Route path="settings/audit" element={<OwnerOnly><AuditLogPage /></OwnerOnly>} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Route>
+    </Routes>
+  )
+}
