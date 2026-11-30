@@ -77,3 +77,8 @@ export function googleMapsUrl(p: Place): string {
 export function appleMapsUrl(p: Place): string {
   return `https://maps.apple.com/?daddr=${encodeURIComponent(destination(p))}&dirflg=d`
 }
+
+/** Apple Maps is only offered on Apple devices (iPads report themselves as Macs). */
+export function isAppleDevice(ua = typeof navigator === 'undefined' ? '' : navigator.userAgent): boolean {
+  return /iPhone|iPad|iPod|Macintosh/.test(ua)
+}

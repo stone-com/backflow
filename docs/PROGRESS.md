@@ -8,7 +8,7 @@ Update this file at the end of every work session. Newest entries at the top of 
 | --- | --- | --- |
 | M-A Foundation | Done, merged | PR #1 |
 | M-B Records + import | Done, merged | PR #2 |
-| M-C Field test | Done, in review | `m-c-field-test` (PR) |
+| M-C Field test | Done, merged | PR #3 |
 | M-D Approval + reports | Not started | |
 | M-E Submission + due dates | Not started | |
 | Phase 2a Office | Not started | |
@@ -103,6 +103,8 @@ Update this file at the end of every work session. Newest entries at the top of 
 ## Log
 
 ### 2026-11-30 (later)
+- M-C merged (PR #3). Follow-up from Stone: map inside the app on Today and the job page (Leaflet + OpenStreetMap);
+  Apple Maps button only on Apple devices. Demo sites in `seed.sql` got approximate coordinates.
 - M-B merged (PR #2). M-C Field test built on branch `m-c-field-test`.
 
 ### 2026-11-30

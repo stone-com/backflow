@@ -23,3 +23,13 @@ describe('jobs helpers', () => {
     expect(whenLabel({ scheduled_date: null, target_month: null })).toBe('Not scheduled')
   })
 })
+
+describe('isAppleDevice', async () => {
+  const { isAppleDevice } = await import('./jobs')
+  it('offers Apple Maps on iPhone and Mac only', () => {
+    expect(isAppleDevice('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)')).toBe(true)
+    expect(isAppleDevice('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)')).toBe(true)
+    expect(isAppleDevice('Mozilla/5.0 (Linux; Android 14; Pixel 8)')).toBe(false)
+    expect(isAppleDevice('Mozilla/5.0 (Windows NT 10.0; Win64; x64)')).toBe(false)
+  })
+})
