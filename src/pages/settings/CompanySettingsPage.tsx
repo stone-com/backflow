@@ -6,7 +6,7 @@ import { z } from 'zod'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../lib/auth'
 import type { Organization } from '../../lib/types'
-import { ErrorNote, Field, PageHeader, SavedNote } from '../../components/ui'
+import { ErrorNote, Field, PageHeader, SavedNote, Toggle } from '../../components/ui'
 
 const optional = z.string().trim().transform((v) => (v === '' ? null : v))
 const schema = z.object({
@@ -114,6 +114,8 @@ export function CompanySettingsPage() {
         </div>
       </form>
 
+      <ServicesCard org={org} />
+
       <section className="card mt-6 space-y-3">
         <h2 className="text-lg font-semibold">Logo</h2>
         {logoUrl ? <img src={logoUrl} alt="Company logo" className="max-h-24" /> : <p className="text-slate-600">No logo uploaded.</p>}
@@ -122,5 +124,29 @@ export function CompanySettingsPage() {
         <ErrorNote error={uploadLogo.error} />
       </section>
     </div>
+  )
+}
+
+function ServicesCard({ org }: { org: Organization }) {
+  const qc = useQueryClient()
+  const save = useMutation({
+    mutationFn: async (offersRepairs: boolean) => {
+      const { error } = await supabase.from('organizations')
+        .update({ settings: { ...(org.settings ?? {}), offers_repairs: offersRepairs } }).eq('id', org.id)
+      if (error) throw error
+    },
+    onSuccess: () => qc.invalidateQueries(),
+  })
+  return (
+    <section className="card mt-6 space-y-2">
+      <h2 className="text-lg font-semibold">Services</h2>
+      <Toggle label="We repair assemblies" checked={org.settings?.offers_repairs === true} disabled={save.isPending}
+        onChange={(v) => save.mutate(v)} />
+      <p className="text-sm text-slate-600">
+        Off: testing only. A failed assembly is recorded as failed and its job is marked needs retest; the repair section of the
+        test form is hidden. On: testers can record repairs and a test after repair.
+      </p>
+      <ErrorNote error={save.error} />
+    </section>
   )
 }

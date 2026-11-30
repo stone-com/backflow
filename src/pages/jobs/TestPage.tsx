@@ -16,6 +16,7 @@ import { ComplianceBadge, ErrorNote, Field, Loading, PageHeader, Toggle } from '
 import { SignaturePad } from '../../components/SignaturePad'
 import { Photos } from '../../components/Photos'
 import { TestSummary } from './TestSummary'
+import { useOffersRepairs } from '../../lib/services'
 
 // ---------------------------------------------------------------------------
 // Draft shape: the editable part of a test, plus the assembly details the tester confirms.
@@ -129,6 +130,7 @@ function TestForm({ test, assembly, site, kits, thresholds }: {
   const inspection = type === 'AVB' || type === 'AG'
   const isRP = type === 'RPBA' || type === 'RPDA'
   const isDetector = type === 'DCDA' || type === 'RPDA'
+  const offersRepairs = useOffersRepairs()
 
   // Restore unsaved changes kept on this phone, if they're newer than the server copy.
   const local = useMemo(() => {
@@ -159,7 +161,7 @@ function TestForm({ test, assembly, site, kits, thresholds }: {
   const steps: { key: StepKey; label: string }[] = [
     { key: 'assembly', label: 'Assembly' },
     { key: 'initial', label: inspection ? 'Inspection' : 'Initial test' },
-    ...(repairComponents(type).length ? [{ key: 'repair' as StepKey, label: 'Repair' }] : []),
+    ...(repairComponents(type).length && (offersRepairs || draft.repaired) ? [{ key: 'repair' as StepKey, label: 'Repair' }] : []),
     { key: 'other', label: 'Other' },
     { key: 'sign', label: 'Sign' },
   ]
@@ -303,7 +305,19 @@ function TestForm({ test, assembly, site, kits, thresholds }: {
             </Card>
           )}
           <ResultCard label={inspection ? 'Inspection result' : 'Initial test result'} value={draft.initial_result} suggestion={suggestionInitial}
-            onChange={(v) => { set('initial_result', v); if (v === 'pass') { set('repaired', false); set('could_not_repair', false) } }} />
+            onChange={(v) => {
+              set('initial_result', v)
+              if (v === 'pass') { set('repaired', false); set('could_not_repair', false) }
+              // Testing only: a failed assembly isn't repaired on this visit.
+              if (v === 'fail' && !offersRepairs) { set('repaired', false); set('could_not_repair', true) }
+            }} />
+          {draft.initial_result === 'fail' && !offersRepairs && (
+            <div className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950">
+              Recorded as failed. The job will be marked <strong>needs retest</strong> when you sign.
+              {site.purveyor?.failed_repair_notice_days != null && <> {site.purveyor.name} asks to be told if a failed assembly can't be repaired within {site.purveyor.failed_repair_notice_days} days.</>}
+              {site.purveyor?.file_failed_tests_immediately && <> {site.purveyor.name} wants failed tests filed right away.</>}
+            </div>
+          )}
         </>
       )}
 

@@ -76,6 +76,9 @@ export function TestSummary({ test, assembly, site, signatures }: { test: Test; 
         <div className="flex items-center gap-2"><h2 className="text-lg font-semibold">Initial test</h2><ResultBadge result={test.initial_result} /></div>
         <ReadingsTable typeCode={type} readings={test.initial_readings} />
       </section>
+      {!test.repaired && test.could_not_repair && (
+        <section className="card"><p className="font-medium text-red-800">Failed. Not repaired on this visit; the job needs a retest.</p></section>
+      )}
       {test.repaired && (
         <section className="card space-y-2">
           <h2 className="text-lg font-semibold">Repair</h2>

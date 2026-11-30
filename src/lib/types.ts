@@ -24,6 +24,7 @@ export interface Organization {
   jurisdiction: string
   default_start_address: string | null
   owner_notification_email: string | null
+  settings: { offers_repairs?: boolean } & Record<string, unknown>
 }
 
 export interface Profile {
