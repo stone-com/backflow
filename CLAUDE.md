@@ -14,6 +14,7 @@ Scope is **backflow testing only**.
 2. `docs/PLAN.md` — releases (M-A … Phase 3) and the order of work.
 3. `docs/DECISIONS.md` — choices already made and why. Don't re-litigate them without asking.
 4. `docs/SPEC.md` — the full product spec. The source of truth for *what* to build.
+5. `docs/REFERENCE-existing-tools.md` — the tools the owner uses today (Job Tracker, route sheets, QuickBooks).
 
 At the end of every work session: update `docs/PROGRESS.md` (checklist + log), and add any new decision to `docs/DECISIONS.md`.
 
