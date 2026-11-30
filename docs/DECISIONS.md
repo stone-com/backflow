@@ -2,6 +2,17 @@
 
 Newest first. Each entry: date, decision, why, who decided.
 
+## 2026-11-30
+
+| Decision | Why | Decided by |
+| --- | --- | --- |
+| Testers see customer records only with the "can see all customers" permission until M-C adds job assignment | Spec 3.1 says testers see their assigned jobs; jobs don't exist yet | Claude (M-B) |
+| Import matches customers by name, sites by normalized street + ZIP under that customer, assemblies by serial at that site | Spec M2 asks for duplicate detection on address and serial; the preview shows every match before anything is written | Claude (M-B) |
+| Imports offer "skip" or "fill in blanks only"; they never overwrite existing values | Safer default; any import can be undone | Claude (M-B) |
+| Every original spreadsheet row is kept as JSON on the imported assembly (and on its past test record) | Spec 7.3: "add fields rather than dropping data" | Claude (M-B) |
+| Default geocoder is the free US Census geocoder; Google is a setting | No API key or billing needed to start; adapter per spec 10.2 | Claude (M-B) |
+| .xlsx and .csv only (no legacy .xls) | The safe, maintained Excel reader doesn't read .xls; Excel can re-save in seconds | Claude (M-B) |
+
 ## 2026-11-29
 
 | Decision | Why | Decided by |
