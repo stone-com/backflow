@@ -71,3 +71,17 @@ Emails sent locally (invites, magic links) show up in Mailpit at http://127.0.0.
 Any static host works (Vercel, Netlify, Cloudflare Pages): build command `npm run build`, output folder `dist`,
 and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` as environment variables. Configure the host to serve
 `index.html` for unknown paths (single-page app).
+
+## 4. Quick demo on GitHub Pages
+
+To click around the app without running anything locally:
+
+1. Create a **new, separate** Supabase project for the demo (free tier). Don't use it for real customer data.
+2. In that project's **SQL Editor**, paste and run the output of `scripts/demo-setup-sql.sh` (all migrations plus demo data,
+   in one transaction). It creates `owner@lbf.local` and `tester@lbf.local`, password `password123`.
+3. In GitHub: **Settings → Pages → Source: GitHub Actions**. Then **Settings → Secrets and variables → Actions → Variables**:
+   add `SUPABASE_URL` and `SUPABASE_ANON_KEY` from the demo project's **Project Settings → API** (the anon/public key only).
+4. Run the "Deploy to GitHub Pages" workflow (Actions tab), or push to `main`. The app is at `https://<owner>.github.io/backflow/`.
+5. In the demo project: **Authentication → URL Configuration**, add that address as the Site URL.
+
+Email sending, geocoding and invites need the Edge Functions, which the demo doesn't deploy; the rest works.

@@ -60,7 +60,7 @@ function InviteForm() {
   const invite = useMutation({
     mutationFn: async () => {
       const { data, error } = await supabase.functions.invoke('invite-user', {
-        body: { email, name, role, redirectTo: window.location.origin },
+        body: { email, name, role, redirectTo: window.location.origin + import.meta.env.BASE_URL },
       })
       if (error) {
         // surface the function's own message when there is one
