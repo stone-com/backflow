@@ -15,7 +15,7 @@ export function LoginPage() {
     setBusy(true); setError(null)
     const result = mode === 'password'
       ? await supabase.auth.signInWithPassword({ email, password })
-      : await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo: window.location.origin } })
+      : await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo: window.location.origin + import.meta.env.BASE_URL } })
     setBusy(false)
     if (result.error) setError(result.error)
     else if (mode === 'magic') setSent(true)
