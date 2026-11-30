@@ -2,6 +2,16 @@
 
 Newest first. Each entry: date, decision, why, who decided.
 
+## 2026-11-30 (M-E)
+
+| Decision | Why | Decided by |
+| --- | --- | --- |
+| Route-sheet codes guessed: d/dd = DuPont, l = Lacey, o = Olympia, t = Tumwater, ww = Washington Water; "p" and other codes left blank on import | Owner not reachable; Stone: go with the guesses for the MVP | Stone |
+| Next due date = end of the service month one cycle after the approved passing test | Spec 6.5; Lacey counts "within the month due" | Claude (M-E) |
+| Email goes through an Edge Function with a Resend adapter; without an API key it only logs | Secrets stay server-side; dev can never email a city | Claude (M-E) |
+| Test-mode sends count as "sent to you"; once the purveyor is live the owner can send them again for real | The owner can try the whole flow before going live | Claude (M-E) |
+| Auto customers' jobs are made by a daily pg_cron job 30 days ahead; other due jobs by the owner from the Due dates page | Spec M5 (lead time configurable: `organizations.settings.auto_renew_lead_days`) | Claude (M-E) |
+
 ## 2026-11-30 (M-D)
 
 | Decision | Why | Decided by |

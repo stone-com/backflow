@@ -118,3 +118,11 @@ select pg_temp.expect_error($$select public.create_due_jobs(current_date, false)
 
 reset role;
 select app.daily_auto_renew();
+
+-- default due date from the service month
+select pg_temp.check(app.next_service_month_end(3, date '2026-11-30') = date '2027-03-31', 'past month: next year');
+select pg_temp.check(app.next_service_month_end(11, date '2026-11-30') = date '2026-11-30', 'this month: end of this month');
+select pg_temp.check(app.next_service_month_end(12, date '2026-11-30') = date '2026-12-31', 'next month');
+insert into public.assemblies (organization_id, site_id, assembly_type, service_month)
+values (:'org', :'site_id', 'DCVA', 6) returning next_due_date is not null as ok \gset
+select pg_temp.check(:'ok'::boolean, 'new assembly with a service month gets a due date');

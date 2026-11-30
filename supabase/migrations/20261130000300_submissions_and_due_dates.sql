@@ -217,3 +217,31 @@ begin
 exception when others then
   raise notice 'pg_cron not scheduled: %', sqlerrm;
 end $$;
+
+-- ---------------------------------------------------------------------------
+-- Assemblies with a service month but no due date yet (imported records, new assemblies):
+-- due at the end of the next occurrence of the service month, this month included.
+-- ---------------------------------------------------------------------------
+create or replace function app.next_service_month_end(p_service_month int, p_today date)
+returns date language sql immutable as $$
+  select case when p_service_month is null then null else (
+    select (d + interval '1 month' - interval '1 day')::date
+    from (select case when make_date(extract(year from p_today)::int, p_service_month, 1) < date_trunc('month', p_today)::date
+                      then make_date(extract(year from p_today)::int + 1, p_service_month, 1)
+                      else make_date(extract(year from p_today)::int, p_service_month, 1) end as d) x
+  ) end
+$$;
+
+create or replace function app.default_next_due() returns trigger language plpgsql as $$
+begin
+  if new.next_due_date is null and new.service_month is not null and new.status = 'active' then
+    new.next_due_date := app.next_service_month_end(new.service_month,
+      (now() at time zone coalesce((select timezone from public.organizations where id = new.organization_id), 'America/Los_Angeles'))::date);
+  end if;
+  return new;
+end $$;
+create trigger assemblies_default_next_due before insert or update of service_month, next_due_date, status on public.assemblies
+  for each row execute function app.default_next_due();
+
+update public.assemblies set next_due_date = app.next_service_month_end(service_month, (now() at time zone 'America/Los_Angeles')::date)
+where next_due_date is null and service_month is not null and status = 'active' and deleted_at is null;
