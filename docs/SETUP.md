@@ -62,8 +62,9 @@ Emails sent locally (invites, magic links) show up in Mailpit at http://127.0.0.
       Without `RESEND_API_KEY` the function sends nothing and only logs the email.
    3. Every purveyor starts in **test mode**: reports are emailed to the owner (Settings → Company → owner notification email,
       or the owner's login email). Approve one test, check the email, then switch that purveyor live in **Settings → Purveyors**.
-10. **Daily Auto jobs**: enable **pg_cron** under **Database → Extensions**, then run `npx supabase db push` again (or run the
-    `cron.schedule(...)` line from `20261130000300_submissions_and_due_dates.sql` in the SQL Editor). It runs `app.daily_auto_renew()` at 5:15 AM.
+10. **Daily Auto jobs**: enable **pg_cron** under **Database → Extensions** (before `db push` if you can). If the migrations already ran,
+    run this once in the SQL Editor: `select cron.schedule('lbf-daily-auto-renew', '15 13 * * *', 'select app.daily_auto_renew()');`
+    (5:15 AM Pacific in winter, 6:15 AM in summer).
 
 ## 3. Hosting the app
 
