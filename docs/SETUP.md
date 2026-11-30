@@ -52,6 +52,19 @@ Emails sent locally (invites, magic links) show up in Mailpit at http://127.0.0.
    This creates the company, makes that login the owner, and adds the starter purveyor list (all in test mode).
 7. Put the project's URL and **anon** key in `.env.local` (or in your hosting provider's environment variables). Never put the service role key in the frontend.
 8. For invite emails from a real domain, set up custom SMTP (e.g. Resend) under **Project Settings → Auth → SMTP**. The built-in sender is rate-limited and meant for testing.
+9. **Report emails to water systems** (M-E):
+   1. Create a Resend account (https://resend.com), add and verify the company's sending domain, create an API key.
+   2. Set the secrets and deploy the function:
+      ```bash
+      npx supabase secrets set RESEND_API_KEY=re_xxx EMAIL_FROM="Lacey Backflow <reports@yourdomain.com>"
+      npx supabase functions deploy send-submission
+      ```
+      Without `RESEND_API_KEY` the function sends nothing and only logs the email.
+   3. Every purveyor starts in **test mode**: reports are emailed to the owner (Settings → Company → owner notification email,
+      or the owner's login email). Approve one test, check the email, then switch that purveyor live in **Settings → Purveyors**.
+10. **Daily Auto jobs**: enable **pg_cron** under **Database → Extensions** (before `db push` if you can). If the migrations already ran,
+    run this once in the SQL Editor: `select cron.schedule('lbf-daily-auto-renew', '15 13 * * *', 'select app.daily_auto_renew()');`
+    (5:15 AM Pacific in winter, 6:15 AM in summer).
 
 ## 3. Hosting the app
 

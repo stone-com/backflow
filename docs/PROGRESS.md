@@ -10,7 +10,7 @@ Update this file at the end of every work session. Newest entries at the top of 
 | M-B Records + import | Done, merged | PR #2 |
 | M-C Field test | Done, merged | PR #3 |
 | M-D Approval + reports | Done, in review | branch `m-d-approval-reports` |
-| M-E Submission + due dates | Not started | |
+| M-E Submission + due dates | Done, in review | branch `m-e-submission-due-dates` (stacked on M-D) |
 | Phase 2a Office | Not started | |
 | Phase 2b Money | Not started | |
 | Phase 2c Customers + field | Not started | |
@@ -18,12 +18,38 @@ Update this file at the end of every work session. Newest entries at the top of 
 
 ## Next up
 
-- Review and merge the M-D pull request (map #4 and testing-only #5 are merged).
+- Review and merge the M-D pull request, then the M-E one (M-E is built on top of M-D).
+- **Go-live setup** (see SETUP.md "Email"): create a Resend account, verify the sending domain, set the `RESEND_API_KEY` and
+  `EMAIL_FROM` secrets, deploy `send-submission`, enable pg_cron for the daily Auto jobs. Then switch purveyors live one at a time.
+- MVP goal: run a full week of real tests end to end, collect the owner's feedback.
 - Get the blank **City of Lacey** and **Washington Water** test report PDFs from the owner, so the reports can match them field for field.
-- Owner to confirm the certification statement (Settings > Rules) since it prints on every report.
-- Start **M-E Submission + due dates**: email approved reports to purveyors (test mode first), next due dates, auto-renew jobs,
-  dashboard, CSV export.
-- Ask the owner what "Buffer" and "Held backpressure" mean (stored, not on reports yet).
+- Confirm with the owner: route-sheet codes (d, dd, l, o, t, p, ww), flags (sold, sent, HH, NH), row colors, "Buffer" and "Held backpressure".
+- Then Phase 2a (calendar, dispatch, route planning).
+
+## M-E Submission + due dates checklist
+
+- [x] Migration `20261130000300_submissions_and_due_dates.sql`: `submissions` table (queued / sent / marked_submitted / rejected / cancelled),
+  queued automatically when an approved test gets its first report; amendments replace a still-queued original
+- [x] Next due date on approval of a passing test: end of the service month one cycle later; assemblies with a service month
+  but no due date (imports) get the next end of their service month
+- [x] `create_due_jobs` (owner, with preview) and a daily pg_cron job for Auto customers (confirmed jobs, 30 days ahead)
+- [x] Edge Function `send-submission` + email adapter (`supabase/functions/_shared/email.ts`): Resend, or log-only without a key.
+  Test mode sends to the owner until a purveyor is switched live; cert card and kit document attached when the purveyor wants them
+- [x] Approval sends email submissions right away (unless the purveyor is set to daily batching)
+- [x] Submissions page: grouped by water system, failed tests first, send / send all, portal copy view with copy buttons and
+  Mark submitted (confirmation #), rejected and "don't send"
+- [x] Due dates page (overdue, this month, next 60 days) and Home tiles: reports to send, due this month, overdue
+- [x] CSV export of every main table (Settings > Export)
+- [x] Import of the owner's route sheets: one-cell addresses split, Comment -> assembly location, water-system letter codes
+- [x] Tests: `supabase/tests/60_submissions_due.sql`, `email.test.ts`, `csv.test.ts`, importer route-sheet tests; click-through
+
+### Known gaps / notes (M-E)
+
+- The `send-submission` Edge Function could not be run in the build sandbox (it can't download its npm imports there).
+  Its email logic is unit tested and the click-through used a stand-in; try one test-mode send after deploying.
+- Daily batching (`batch_sending = 'daily'`) only holds emails back; they are sent with "Send all" on the Submissions page.
+- Rejections are recorded; the correction is an amendment from the test page.
+- Invoices on approval (Auto customers) wait for Phase 2b.
 
 ## M-D Approval + reports checklist
 
@@ -125,6 +151,10 @@ Update this file at the end of every work session. Newest entries at the top of 
 - The certification statement wording was drafted from WAC 246-292-036(12). The owner should confirm it (Settings > Rules).
 
 ## Log
+
+### 2026-11-30 (M-E)
+- M-E Submission + due dates built on branch `m-e-submission-due-dates`. Stone: keep going on the MVP with the guessed
+  route-sheet codes; the owner can't be asked right now. Screenshots: project files `screenshots/m-e/`.
 
 ### 2026-11-30 (M-D)
 - M-D Approval + reports built on branch `m-d-approval-reports` (stacked on `hide-repairs`). See the checklist above.

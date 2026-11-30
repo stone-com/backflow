@@ -30,7 +30,7 @@ export const IMPORT_FIELDS: ImportField[] = [
   { key: 'site_zip', label: 'Service ZIP', group: 'Site', aliases: ['zip', 'zip code', 'zipcode', 'postal code'] },
   { key: 'facility_name', label: 'Facility name', group: 'Site', aliases: ['facility', 'facility name', 'business name', 'site name'] },
   { key: 'site_class', label: 'Commercial / residential', group: 'Site', aliases: ['type of service', 'commercial', 'residential', 'commercial residential', 'residential commercial', 'class', 'site type', 'comm res', 'res comm'] },
-  { key: 'purveyor_name', label: 'Purveyor (water system)', group: 'Site', aliases: ['purveyor', 'water purveyor', 'water system', 'utility', 'water district', 'city utility'] },
+  { key: 'purveyor_name', label: 'Purveyor (water system)', group: 'Site', aliases: ['purveyor', 'water purveyor', 'water system', 'utility', 'water district', 'city utility', 'cit', 'city code', 'water system code'] },
   { key: 'purveyor_account_number', label: 'Purveyor account #', group: 'Site', aliases: ['account', 'account number', 'acct', 'file number', 'water account'] },
   { key: 'meter_numbers', label: 'Meter #', group: 'Site', aliases: ['meter', 'meter number', 'meter no'] },
   { key: 'access_notes', label: 'Access notes', group: 'Site', aliases: ['access', 'access notes', 'directions', 'gate', 'site notes'] },
@@ -39,7 +39,7 @@ export const IMPORT_FIELDS: ImportField[] = [
   { key: 'model', label: 'Model', group: 'Assembly', aliases: ['model', 'model number'] },
   { key: 'serial_number', label: 'Serial #', group: 'Assembly', aliases: ['serial', 'serial number', 'serial no', 'sn', 's n'] },
   { key: 'size', label: 'Size', group: 'Assembly', aliases: ['size', 'pipe size'] },
-  { key: 'location', label: 'Assembly location', group: 'Assembly', aliases: ['field location', 'assembly location', 'device location', 'location'] },
+  { key: 'location', label: 'Assembly location', group: 'Assembly', aliases: ['field location', 'assembly location', 'device location', 'location', 'comment'] },
   { key: 'hazard_type', label: 'Hazard type', group: 'Assembly', aliases: ['hazard', 'hazard type', 'protects', 'use'] },
   { key: 'service_month', label: 'Service month', group: 'Assembly', aliases: ['service month', 'test month', 'month', 'due month'] },
   { key: 'legacy_status_flag', label: 'Status flag (C, X, month, Auto)', group: 'Assembly', aliases: ['status', 'flag', 'status flag'] },
@@ -175,6 +175,46 @@ export function parseSiteClass(v: Cell): 'commercial' | 'residential' | '' {
 export interface BuiltRow { [field: string]: string | Record<string, string> }
 
 /** Turn spreadsheet rows into import rows using the column mapping (header -> field key). */
+// ---- The owner's monthly route sheets (docs/REFERENCE-existing-tools.md) ----
+
+const CITIES: Record<string, string> = {
+  lacey: 'Lacey', olympia: 'Olympia', tumwater: 'Tumwater', dupont: 'DuPont', yelm: 'Yelm', tenino: 'Tenino', rainier: 'Rainier',
+  steilacoom: 'Steilacoom', 'gig harbor': 'Gig Harbor', shelton: 'Shelton', rochester: 'Rochester', lakewood: 'Lakewood', tacoma: 'Tacoma',
+}
+
+/** "1074 Bell Hill Pl Dupont, WA 98327" -> street, city, state, zip. Null when no city can be found. */
+export function splitOneLineAddress(v: string): { street: string; city: string; state: string; zip: string } | null {
+  const t = v.replace(/\s+/g, ' ').replace(/\bcity:\s*/i, '').replace(/\bzip:\s*/i, '').trim()
+  const names = Object.keys(CITIES).sort((x, y) => y.length - x.length).join('|')
+  const known = new RegExp(`^(.*?\\S)[,\\s]+(${names})\\.?(?:[,\\s]+(wa|washington))?\\.?[,\\s]*(\\d{5})?(?:-\\d{4})?\\s*$`, 'i')
+  let m = t.match(known)
+  if (m) return { street: m[1].replace(/[,\s]+$/, ''), city: CITIES[m[2].toLowerCase()], state: 'WA', zip: m[4] ?? '' }
+  m = t.match(/^(.*\S),\s*([A-Za-z][A-Za-z .]*?),?\s+(WA|Washington)\.?,?\s*(\d{5})?\s*$/i)
+  if (m) return { street: m[1], city: m[2].replace(/\b\w/g, (c) => c.toUpperCase()), state: 'WA', zip: m[4] ?? '' }
+  return null
+}
+
+// One/two-letter water-system codes on the route sheet. Guessed from the addresses (to confirm with the owner):
+// d/dd = DuPont (dd rows are all Bell Hill), l = Lacey, o = Olympia, t = Tumwater, ww = Washington Water. "p" is unknown.
+export const WATER_SYSTEM_CODES: Record<string, string> = { d: 'DuPont', dd: 'DuPont', l: 'Lacey', o: 'Olympia', t: 'Tumwater', ww: 'Washington Water' }
+const isCode = (v: string | undefined) => v !== undefined && /^[a-z]{1,2}$/i.test(v.trim())
+
+/** Route-sheet quirks: city/state/ZIP inside the address cell, and a letter code where a city or purveyor would be. */
+export function fixRouteSheetColumns(out: BuiltRow): void {
+  const get = (k: string) => (typeof out[k] === 'string' ? (out[k] as string) : undefined)
+  if (isCode(get('site_city')) && !get('purveyor_name')) { out.purveyor_name = get('site_city')!; delete out.site_city }
+  const code = get('purveyor_name')
+  if (isCode(code)) {
+    const name = WATER_SYSTEM_CODES[code!.trim().toLowerCase()]
+    if (name) out.purveyor_name = name; else delete out.purveyor_name  // unknown code: kept in the original row only
+  }
+  const street = get('site_street')
+  if (street && !get('site_city') && !get('site_zip')) {
+    const a = splitOneLineAddress(street)
+    if (a) { out.site_street = a.street; out.site_city = a.city; out.site_state = get('site_state') || a.state; if (a.zip) out.site_zip = a.zip }
+  }
+}
+
 export function buildRows(headers: string[], data: Cell[][], mapping: Record<string, string>): BuiltRow[] {
   return data
     .filter((r) => r.some((c) => cellText(c) !== ''))
@@ -202,6 +242,7 @@ export function buildRows(headers: string[], data: Cell[][], mapping: Record<str
           default: out[field] = cellText(v)
         }
       })
+      fixRouteSheetColumns(out)
       out._raw = raw
       return out
     })

@@ -23,6 +23,9 @@ import { TodayPage } from './pages/jobs/TodayPage'
 import { TestPage } from './pages/jobs/TestPage'
 import { TestViewPage } from './pages/jobs/TestSummary'
 import { ReviewPage } from './pages/review/ReviewPage'
+import { SubmissionsPage } from './pages/submissions/SubmissionsPage'
+import { DuePage } from './pages/due/DuePage'
+import { ExportPage } from './pages/settings/ExportPage'
 
 function OwnerOnly({ children }: { children: ReactNode }) {
   // UI guard only; the database enforces the same rule with row-level security.
@@ -49,6 +52,9 @@ export default function App() {
         <Route path="jobs/:jobId/test/:assemblyId" element={<TestPage />} />
         <Route path="tests/:id" element={<TestViewPage />} />
         <Route path="review" element={<ReviewPage />} />
+        <Route path="submissions" element={<OwnerOnly><SubmissionsPage /></OwnerOnly>} />
+        <Route path="due" element={<OwnerOnly><DuePage /></OwnerOnly>} />
+        <Route path="settings/export" element={<OwnerOnly><ExportPage /></OwnerOnly>} />
         <Route path="customers" element={<CustomersPage />} />
         <Route path="customers/new" element={<OwnerOnly><CustomerPage /></OwnerOnly>} />
         <Route path="customers/:id" element={<CustomerPage />} />
