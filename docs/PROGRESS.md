@@ -9,7 +9,7 @@ Update this file at the end of every work session. Newest entries at the top of 
 | M-A Foundation | Done, merged | PR #1 |
 | M-B Records + import | Done, merged | PR #2 |
 | M-C Field test | Done, merged | PR #3 |
-| M-D Approval + reports | Not started | |
+| M-D Approval + reports | Done, in review | branch `m-d-approval-reports` |
 | M-E Submission + due dates | Not started | |
 | Phase 2a Office | Not started | |
 | Phase 2b Money | Not started | |
@@ -18,11 +18,35 @@ Update this file at the end of every work session. Newest entries at the top of 
 
 ## Next up
 
-- Review and merge the M-C pull request.
-- On the real data: after an import, open **Jobs > Jobs from imported flags > Preview** to turn C / X / month / Auto flags into jobs.
-- Start **M-D Approval + reports**: approval queue with PDF preview, edit with note (readings change → back to tester to re-sign),
-  return to tester, bulk approve, amendments; Lacey / Washington Water / generic WA PDF templates. Approval sets the job to `completed`.
+- Review and merge the M-D pull request (map #4 and testing-only #5 are merged).
+- Get the blank **City of Lacey** and **Washington Water** test report PDFs from the owner, so the reports can match them field for field.
+- Owner to confirm the certification statement (Settings > Rules) since it prints on every report.
+- Start **M-E Submission + due dates**: email approved reports to purveyors (test mode first), next due dates, auto-renew jobs,
+  dashboard, CSV export.
 - Ask the owner what "Buffer" and "Held backpressure" mean (stored, not on reports yet).
+
+## M-D Approval + reports checklist
+
+- [x] Migration `20261130000200_approval_and_reports.sql`: `reports` table (versions, one current per test), `reports` storage bucket,
+  `tests.amended_by_test_id`; owner-only RPCs `approve_test`, `regenerate_report`, `return_test`, `owner_edit_test`, `amend_test`
+- [x] Approving sets the job to completed when every assembly on it has an approved passing test, or needs retest if one failed
+- [x] Owner edit with a required note. Readings, results, test date or kit changes send the test back to the tester to re-sign;
+  other fields (comments, line pressure, reason...) are kept. Every change is in the audit log.
+- [x] Return to tester with a note; the tester sees it on Home ("Tests returned to you"), the Review page and the test form, fixes it and signs again
+- [x] Amendment of an approved test: a linked copy goes back to the tester; when approved, its report replaces the original's. The original stays on record.
+- [x] PDF reports drawn with pdf-lib in the owner's browser (`src/lib/report/`): generic WA, City of Lacey, Washington Water layouts.
+  The purveyor's form is picked by default (Settings > Purveyors); a template's `field_mappings` can override the layout.
+- [x] Review queue (`/review`): bulk approve tests with no warnings; others open for a closer look with a PDF preview
+- [x] Approved test: report versions with download, "Make a new PDF" (new version), "Correct this test" (amendment)
+- [x] Tests: `supabase/tests/50_approval_reports.sql`, `src/lib/report/render.test.ts`; click-through of approve, return, re-sign, bulk approve, regenerate, amend
+
+### Known gaps / notes (M-D)
+
+- The Lacey and Washington Water reports are our own layouts with the fields those forms ask for, not overlays on the official PDFs
+  (we don't have the blank forms yet). With the blank PDFs we can switch either to an overlay.
+- Next due date is not changed on approval yet; that is M-E.
+- The PDF preview uses the browser's PDF viewer. On an iPhone it may only show the first page; "Open the preview in a new tab" shows all of it.
+- Bulk approve skips tests with warnings and amendments: those need to be opened.
 
 ## M-C Field test checklist
 
@@ -101,6 +125,10 @@ Update this file at the end of every work session. Newest entries at the top of 
 - The certification statement wording was drafted from WAC 246-292-036(12). The owner should confirm it (Settings > Rules).
 
 ## Log
+
+### 2026-11-30 (M-D)
+- M-D Approval + reports built on branch `m-d-approval-reports` (stacked on `hide-repairs`). See the checklist above.
+- Screenshots and sample PDFs: project files `screenshots/m-d/`.
 
 ### 2026-11-30 (later)
 - M-C merged (PR #3). Follow-up from Stone: map inside the app on Today and the job page (Leaflet + OpenStreetMap);

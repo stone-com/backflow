@@ -109,6 +109,13 @@ export function TestPage() {
   return (
     <div className="space-y-4">
       {header}
+      {test.review_status === 'returned' && (
+        <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-amber-900">
+          <p className="font-semibold">{test.amended_from_test_id ? 'Correction requested by the office' : 'Returned to you by the office'}</p>
+          {test.review_notes && <p className="mt-1 whitespace-pre-wrap text-sm">{test.review_notes}</p>}
+          <p className="mt-1 text-sm">Fix what's needed, then sign again on the last step.</p>
+        </div>
+      )}
       <TestForm key={test.id} {...q.data} thresholds={thresholds.data ?? []} />
     </div>
   )

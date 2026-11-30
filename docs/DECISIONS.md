@@ -2,6 +2,17 @@
 
 Newest first. Each entry: date, decision, why, who decided.
 
+## 2026-11-30 (M-D)
+
+| Decision | Why | Decided by |
+| --- | --- | --- |
+| Reports are drawn as our own layouts (generic WA, Lacey, Washington Water), not printed onto the official PDF forms | We don't have the blank Lacey / Washington Water forms; the layouts carry the same fields and can be swapped for overlays later | Claude (M-D) |
+| PDFs are rendered in the owner's browser at approval and stored (bucket `reports`), then never redrawn silently | No server PDF service to run; a stored file is what was sent. "Make a new PDF" saves a new version | Claude (M-D) |
+| Owner edits that touch readings, results, test date or kit send the test back to be re-signed; other edits are kept with a note | The tester's signature covers the readings; spec 3.3 | Claude (M-D) |
+| Corrections to an approved test are amendments (a linked copy re-signed by the tester), never edits | CLAUDE.md rule: signed/approved tests are immutable | Claude (M-D) |
+| Bulk approve only for tests with no warnings and not amendments | Anything flagged deserves a look at the PDF first | Claude (M-D) |
+| Updating the assembly's next due date on approval waits for M-E | Due-date rules are part of M-E | Claude (M-D) |
+
 ## 2026-11-30
 
 | Decision | Why | Decided by |

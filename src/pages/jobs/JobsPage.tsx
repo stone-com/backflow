@@ -11,16 +11,18 @@ export type JobRow = Job & {
   site: { id: string; street: string; city: string | null; facility_name: string | null; customer: { id: string; name: string } | null } | null
   tester: { id: string; name: string } | null
   job_assemblies: { assembly_id: string; deleted_at: string | null }[]
-  tests: { id: string; assembly_id: string; review_status: string; overall_result: string | null; deleted_at: string | null }[]
+  tests: { id: string; assembly_id: string; review_status: string; overall_result: string | null; deleted_at: string | null; amended_by_test_id: string | null }[]
 }
 
-export const JOB_ROW_SELECT = '*, site:sites(id, street, city, facility_name, customer:customers(id, name)), tester:profiles(id, name), job_assemblies(assembly_id, deleted_at), tests(id, assembly_id, review_status, overall_result, deleted_at)'
+export const JOB_ROW_SELECT = '*, site:sites(id, street, city, facility_name, customer:customers(id, name)), tester:profiles(id, name), job_assemblies(assembly_id, deleted_at), tests(id, assembly_id, review_status, overall_result, deleted_at, amended_by_test_id)'
 
 /** "2 of 3 signed" for a job's assemblies. */
 export function testProgress(j: Pick<JobRow, 'job_assemblies' | 'tests'>): { total: number; signed: number; drafts: number } {
   const ids = new Set(j.job_assemblies.filter((a) => !a.deleted_at).map((a) => a.assembly_id))
-  const tests = j.tests.filter((t) => !t.deleted_at && ids.has(t.assembly_id))
-  return { total: ids.size, signed: tests.filter((t) => t.review_status !== 'draft').length, drafts: tests.filter((t) => t.review_status === 'draft').length }
+  // An amended test is superseded by its amendment; only the newest one counts.
+  const tests = j.tests.filter((t) => !t.deleted_at && !t.amended_by_test_id && ids.has(t.assembly_id))
+  const open = (s: string) => s === 'draft' || s === 'returned'
+  return { total: ids.size, signed: tests.filter((t) => !open(t.review_status)).length, drafts: tests.filter((t) => open(t.review_status)).length }
 }
 
 const OPEN = 'open'

@@ -7,6 +7,7 @@ import { TEST_REASONS } from '../../lib/jobs'
 import type { Assembly, Site, Test, TestSignature } from '../../lib/types'
 import { ErrorNote, Loading, PageHeader } from '../../components/ui'
 import { Photos } from '../../components/Photos'
+import { ReviewPanel } from '../review/ReviewPanel'
 
 function show(f: ReadingField, r: Readings): string {
   if (f.orFlag && r[f.orFlag.key] === true) return f.orFlag.label
@@ -18,6 +19,7 @@ function show(f: ReadingField, r: Readings): string {
   return String(v)
 }
 
+const cap = (v: string | null | undefined) => (v ? v[0].toUpperCase() + v.slice(1) : '—')
 const yn = (v: boolean | null | undefined) => (v === true ? 'Yes' : v === false ? 'No' : '—')
 
 export function ReadingsTable({ typeCode, readings }: { typeCode: string; readings: Readings }) {
@@ -50,7 +52,7 @@ export function TestSummary({ test, assembly, site, signatures }: { test: Test; 
   const repairs = test.repairs?.components ?? {}
   const other: [string, string][] = [
     ['Line pressure', test.line_pressure_psi != null ? `${test.line_pressure_psi} psi` : '—'],
-    ['#1 shutoff', test.shutoff_1_status ?? '—'], ['#2 shutoff', test.shutoff_2_status ?? '—'],
+    ['#1 shutoff', cap(test.shutoff_1_status)], ['#2 shutoff', cap(test.shutoff_2_status)],
     ['Relief valve exercised before test', yn(test.relief_valve_exercised)],
     ['Shutoff closed on arrival', yn(test.shutoff_closed_on_arrival)], ['Service restored', yn(test.service_restored)],
     ...(type === 'RPBA' || type === 'RPDA' ? [['Air gap under relief valve OK', yn(test.rp_air_gap_ok)] as [string, string]] : []),
@@ -100,7 +102,7 @@ export function TestSummary({ test, assembly, site, signatures }: { test: Test; 
       <section className="card space-y-2">
         <h2 className="text-lg font-semibold">Other</h2>
         <dl className="grid grid-cols-[1fr_auto] gap-x-3 text-sm sm:max-w-md">
-          {other.map(([k, v]) => <div key={k} className="contents"><dt className="text-slate-600">{k}</dt><dd className="text-right capitalize">{v}</dd></div>)}
+          {other.map(([k, v]) => <div key={k} className="contents"><dt className="text-slate-600">{k}</dt><dd className="text-right">{v}</dd></div>)}
         </dl>
         {test.comments && <p className="whitespace-pre-wrap text-sm"><strong>Comments:</strong> {test.comments}</p>}
         {test.warnings?.length > 0 && <ul className="list-disc pl-5 text-sm text-amber-900">{test.warnings.map((w) => <li key={w}>{w}</li>)}</ul>}
@@ -129,7 +131,7 @@ export function TestViewPage() {
       const [a, s, sig] = await Promise.all([
         supabase.from('assemblies').select('*').eq('id', test.assembly_id).single(),
         supabase.from('jobs').select('site:sites(*)').eq('id', test.job_id).maybeSingle(),
-        supabase.from('test_signatures').select('*').eq('test_id', test.id).order('signed_at'),
+        supabase.from('test_signatures').select('*').eq('test_id', test.id).is('deleted_at', null).order('signed_at'),
       ])
       if (a.error) throw a.error
       if (sig.error) throw sig.error
@@ -149,6 +151,7 @@ export function TestViewPage() {
     <div className="space-y-4">
       <PageHeader title={`Test · ${assembly.assembly_type}${assembly.serial_number ? ` SN ${assembly.serial_number}` : ''}`}
         subtitle={<Link className="text-brand-700 underline" to={`/jobs/${test.job_id}`}>Back to the job</Link>} />
+      <ReviewPanel test={test} assembly={assembly} />
       <TestSummary {...q.data} />
     </div>
   )

@@ -20,19 +20,22 @@ function WorkSummary() {
         return n ?? 0
       }
       const jobs = () => supabase.from('jobs').select('id', { count: 'exact', head: true }).is('deleted_at', null)
-      const [mine, retest, review, unassigned] = await Promise.all([
+      const tests = () => supabase.from('tests').select('id', { count: 'exact', head: true }).is('deleted_at', null)
+      const [mine, retest, review, unassigned, returned] = await Promise.all([
         count(jobs().eq('assigned_tester_id', profile!.id).eq('scheduled_date', today).neq('status', 'cancelled')),
         count(jobs().eq('status', 'needs_retest')),
-        isOwner ? count(supabase.from('tests').select('id', { count: 'exact', head: true }).is('deleted_at', null).eq('review_status', 'awaiting_review')) : Promise.resolve(0),
+        isOwner ? count(tests().eq('review_status', 'awaiting_review')) : Promise.resolve(0),
         isOwner ? count(jobs().is('assigned_tester_id', null).in('status', ['scheduled', 'confirmed'])) : Promise.resolve(0),
+        count(tests().eq('tester_id', profile!.id).eq('review_status', 'returned')),
       ])
-      return { mine, retest, review, unassigned }
+      return { mine, retest, review, unassigned, returned }
     },
   })
   const d = q.data
   const tiles: { label: string; value: number | undefined; to: string; show: boolean }[] = [
     { label: 'My stops today', value: d?.mine, to: '/today', show: true },
-    { label: 'Tests awaiting review', value: d?.review, to: '/jobs', show: isOwner },
+    { label: 'Tests awaiting review', value: d?.review, to: '/review', show: isOwner },
+    { label: 'Tests returned to you', value: d?.returned, to: '/review', show: !isOwner },
     { label: 'Jobs needing a retest', value: d?.retest, to: '/jobs', show: true },
     { label: 'Scheduled jobs with no tester', value: d?.unassigned, to: '/jobs', show: isOwner },
   ]
