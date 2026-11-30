@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { useRuleSet } from '../lib/useRuleSet'
 import { certStatus, kitCalibrationStatus, type ComplianceResult } from '../lib/compliance'
-import { todayIn } from '../lib/dates'
+import { addDays, todayIn } from '../lib/dates'
 import type { Profile, TestKit } from '../lib/types'
 import { ComplianceBadge, Loading, PageHeader } from '../components/ui'
 
@@ -21,14 +21,20 @@ function WorkSummary() {
       }
       const jobs = () => supabase.from('jobs').select('id', { count: 'exact', head: true }).is('deleted_at', null)
       const tests = () => supabase.from('tests').select('id', { count: 'exact', head: true }).is('deleted_at', null)
-      const [mine, retest, review, unassigned, returned] = await Promise.all([
+      const monthStart = `${today.slice(0, 7)}-01`
+      const monthEnd = addDays(`${addDays(monthStart, 32).slice(0, 7)}-01`, -1)
+      const due = () => supabase.from('assemblies').select('id', { count: 'exact', head: true }).is('deleted_at', null).eq('status', 'active')
+      const [mine, retest, review, unassigned, returned, dueMonth, overdue, toSend] = await Promise.all([
         count(jobs().eq('assigned_tester_id', profile!.id).eq('scheduled_date', today).neq('status', 'cancelled')),
         count(jobs().eq('status', 'needs_retest')),
         isOwner ? count(tests().eq('review_status', 'awaiting_review')) : Promise.resolve(0),
         isOwner ? count(jobs().is('assigned_tester_id', null).in('status', ['scheduled', 'confirmed'])) : Promise.resolve(0),
         count(tests().eq('tester_id', profile!.id).eq('review_status', 'returned')),
+        isOwner ? count(due().gte('next_due_date', today).lte('next_due_date', monthEnd)) : Promise.resolve(0),
+        isOwner ? count(due().lt('next_due_date', today)) : Promise.resolve(0),
+        isOwner ? count(supabase.from('submissions').select('id', { count: 'exact', head: true }).is('deleted_at', null).in('status', ['queued', 'rejected'])) : Promise.resolve(0),
       ])
-      return { mine, retest, review, unassigned, returned }
+      return { mine, retest, review, unassigned, returned, dueMonth, overdue, toSend }
     },
   })
   const d = q.data
@@ -36,6 +42,9 @@ function WorkSummary() {
     { label: 'My stops today', value: d?.mine, to: '/today', show: true },
     { label: 'Tests awaiting review', value: d?.review, to: '/review', show: isOwner },
     { label: 'Tests returned to you', value: d?.returned, to: '/review', show: !isOwner },
+    { label: 'Reports to send', value: d?.toSend, to: '/submissions', show: isOwner },
+    { label: 'Due this month', value: d?.dueMonth, to: '/due', show: isOwner },
+    { label: 'Overdue', value: d?.overdue, to: '/due?view=overdue', show: isOwner },
     { label: 'Jobs needing a retest', value: d?.retest, to: '/jobs', show: true },
     { label: 'Scheduled jobs with no tester', value: d?.unassigned, to: '/jobs', show: isOwner },
   ]

@@ -5,6 +5,7 @@ import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../lib/auth'
 import { formatDate } from '../../lib/dates'
 import { approveWithReport } from '../../lib/report/load'
+import { sendAfterApproval } from '../../lib/submissions'
 import { ErrorNote, Loading, PageHeader } from '../../components/ui'
 import { ResultBadge } from '../jobs/TestSummary'
 
@@ -64,12 +65,13 @@ export function ReviewPage() {
 
   const approve = useMutation({
     mutationFn: async (ids: string[]) => {
-      const failed: string[] = []
+      const failed: string[] = [], approved: string[] = []
       setProgress({ done: 0, total: ids.length, failed })
       for (const [i, id] of ids.entries()) {
-        try { await approveWithReport(id) } catch (e) { failed.push(`${id}: ${e instanceof Error ? e.message : String(e)}`) }
+        try { await approveWithReport(id); approved.push(id) } catch (e) { failed.push(`${id}: ${e instanceof Error ? e.message : String(e)}`) }
         setProgress({ done: i + 1, total: ids.length, failed: [...failed] })
       }
+      try { await sendAfterApproval(approved) } catch { /* shown on the Submissions page */ }
       if (failed.length) throw new Error(`${failed.length} of ${ids.length} could not be approved.`)
     },
     onSettled: () => {

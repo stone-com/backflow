@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { autoMap, buildRows, normalizeAssemblyType, parseDate, parseFlags, parseMonth, parseResult, parseSiteClass } from './importer'
+import { autoMap, buildRows, normalizeAssemblyType, parseDate, parseFlags, parseMonth, parseResult, parseSiteClass, splitOneLineAddress } from './importer'
 
 describe('parseDate', () => {
   it('reads Dates, Excel serials and common text formats', () => {
@@ -73,5 +73,35 @@ describe('autoMap and buildRows', () => {
     expect(rows[0]).toMatchObject({ customer_name: 'Jane Smith', assembly_type: 'RPBA', service_month: '2', auto_renew: 'true',
       last_test_date: '2025-02-14', legacy_job_number: '1044', legacy_status_flag: 'Feb Auto' })
     expect(rows[0]._raw).toMatchObject({ 'Something Else': 'keep me' })
+  })
+})
+
+describe('route sheets', () => {
+  it('splits one-cell addresses', () => {
+    expect(splitOneLineAddress('1074 Bell Hill Pl Dupont, WA 98327')).toEqual({ street: '1074 Bell Hill Pl', city: 'DuPont', state: 'WA', zip: '98327' })
+    expect(splitOneLineAddress('8805 28TH WAY SE, LACEY WA, 98513')).toEqual({ street: '8805 28TH WAY SE', city: 'Lacey', state: 'WA', zip: '98513' })
+    expect(splitOneLineAddress('7629 Countrywood Dr SE Olympia WA 98501')?.street).toBe('7629 Countrywood Dr SE')
+    expect(splitOneLineAddress('1460 Heron Ct DuPont, Washington 98327')?.city).toBe('DuPont')
+    expect(splitOneLineAddress('711 axis st SE Lacey, WA')).toEqual({ street: '711 axis st SE', city: 'Lacey', state: 'WA', zip: '' })
+    expect(splitOneLineAddress('2302 Mill St NE City: Olympia Zip: 98506')).toEqual({ street: '2302 Mill St NE', city: 'Olympia', state: 'WA', zip: '98506' })
+    expect(splitOneLineAddress('12 Main St, Centralia, WA 98531')).toEqual({ street: '12 Main St', city: 'Centralia', state: 'WA', zip: '98531' })
+    expect(splitOneLineAddress('1786 Mcleod Circle')).toBeNull()
+  })
+  it('reads a route sheet row', () => {
+    const headers = ['', 'Name', 'E-MAIL', 'Phone #', 'Address', 'Cit', 'Comment']
+    const mapping: Record<string, string> = { ...autoMap(headers), '': 'legacy_status_flag' }
+    expect(mapping['Comment']).toBe('location')
+    const [r, u] = buildRows(headers, [
+      ['c feb', 'Sandra B', 's@example.com', '919-555-0100', '1074 Bell Hill Pl Dupont, WA 98327', 'dd', 'Bell Hill, left side home behind gate'],
+      ['x', 'Pat Q', '', '', '7624 Countrywood Dr SE Olympia WA 98501', 'p', 'Next to meter'],
+    ], mapping)
+    expect(r).toMatchObject({ customer_name: 'Sandra B', site_street: '1074 Bell Hill Pl', site_city: 'DuPont', site_zip: '98327',
+      purveyor_name: 'DuPont', location: 'Bell Hill, left side home behind gate', service_month: '2' })
+    expect(u.purveyor_name).toBeUndefined()
+    expect(u._raw).toMatchObject({ Cit: 'p' })
+  })
+  it('treats a letter code in a City column as the water system', () => {
+    const [r] = buildRows(['Address', 'City'], [['1112 Aldrich Pl Dupont, WA 98327', 'd']], { Address: 'site_street', City: 'site_city' })
+    expect(r).toMatchObject({ site_street: '1112 Aldrich Pl', site_city: 'DuPont', purveyor_name: 'DuPont' })
   })
 })

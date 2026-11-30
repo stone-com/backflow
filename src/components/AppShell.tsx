@@ -8,6 +8,8 @@ const NAV: NavItem[] = [
   { to: '/today', label: 'Today' },
   { to: '/jobs', label: 'Jobs' },
   { to: '/review', label: 'Review', ownerOnly: true },
+  { to: '/submissions', label: 'Submissions', ownerOnly: true },
+  { to: '/due', label: 'Due dates', ownerOnly: true },
   { to: '/customers', label: 'Customers', needsRecords: true },
   { to: '/me', label: 'My credentials' },
   { to: '/settings/company', label: 'Company', ownerOnly: true },
@@ -15,6 +17,7 @@ const NAV: NavItem[] = [
   { to: '/settings/purveyors', label: 'Purveyors', ownerOnly: true },
   { to: '/settings/rules', label: 'Rules', ownerOnly: true },
   { to: '/settings/audit', label: 'Audit log', ownerOnly: true },
+  { to: '/settings/export', label: 'Export', ownerOnly: true },
 ]
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>

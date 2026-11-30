@@ -9,6 +9,7 @@ import { formatDateTime } from '../../lib/dates'
 import { TEST_REASONS } from '../../lib/jobs'
 import { unansweredReadings } from '../../lib/readings'
 import { approveWithReport, loadReport, regenerateReport, renderLoaded, reportUrl, type LoadedReport } from '../../lib/report/load'
+import { SUBMISSION_STATUS, sendAfterApproval, type Submission } from '../../lib/submissions'
 import type { Assembly, Report, Test } from '../../lib/types'
 import { ErrorNote, Field, Loading } from '../../components/ui'
 
@@ -120,7 +121,11 @@ function AwaitingReview({ test, assembly }: { test: Test; assembly: Assembly }) 
   const [mode, setMode] = useState<'none' | 'return' | 'edit'>('none')
   const [note, setNote] = useState('')
   const approve = useMutation({
-    mutationFn: () => approveWithReport(test.id, tpl ?? loaded.data!.defaultTemplateId),
+    mutationFn: async () => {
+      await approveWithReport(test.id, tpl ?? loaded.data!.defaultTemplateId)
+      // Email it now where the water system takes email; anything that fails stays in Submissions to retry.
+      try { await sendAfterApproval([test.id]) } catch { /* shown on the Submissions page */ }
+    },
     onSuccess: () => { refresh(); navigate('/review') },
   })
   const ret = useMutation({
@@ -176,6 +181,14 @@ function Reports({ test }: { test: Test }) {
     },
   })
   const loaded = useQuery({ queryKey: ['report-load', test.id, test.updated_at], queryFn: () => loadReport(test.id), enabled: isOwner, staleTime: Infinity })
+  const subs = useQuery({
+    queryKey: ['submissions', 'test', test.id], enabled: isOwner,
+    queryFn: async () => {
+      const { data, error } = await supabase.from('submissions').select('*, purveyor:purveyors(name)').eq('test_id', test.id).order('created_at')
+      if (error) throw error
+      return data as (Submission & { purveyor: { name: string } | null })[]
+    },
+  })
   const [mode, setMode] = useState<'none' | 'regen' | 'amend'>('none')
   const [tpl, setTpl] = useState<string | null>(null)
   const [note, setNote] = useState('')
@@ -211,6 +224,12 @@ function Reports({ test }: { test: Test }) {
         ))}
       </ul>
       {open.error && <ErrorNote error={open.error} />}
+      {subs.data?.map((s) => (
+        <p key={s.id} className="text-sm">
+          <Link to="/submissions" className="text-brand-700 underline">{s.purveyor?.name ?? 'No water system'}</Link>: {SUBMISSION_STATUS[s.status]}
+          {s.test_mode ? ' to you (test mode)' : ''}{s.sent_at ? ` · ${formatDateTime(s.sent_at)}` : ''}{s.last_error && s.status === 'queued' ? ` · last try failed: ${s.last_error}` : ''}
+        </p>
+      ))}
       {test.amended_by_test_id && (
         <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">This test has a correction. <Link className="underline" to={`/tests/${test.amended_by_test_id}`}>Open the amended test</Link>.</p>
       )}
