@@ -40,6 +40,7 @@ Emails sent locally (invites, magic links) show up in Mailpit at http://127.0.0.
    npx supabase link --project-ref <your-project-ref>
    npx supabase db push
    npx supabase functions deploy invite-user
+   npx supabase functions deploy geocode-sites   # free US Census geocoder by default; set GEOCODER=google + GOOGLE_MAPS_API_KEY to use Google
    ```
 3. In the dashboard: **Authentication → Providers → Email**: turn **off** "Allow new users to sign up". People only get in by invite.
 4. **Authentication → URL Configuration**: set Site URL to where the app is hosted (and add `http://localhost:5173` as a redirect URL for development).

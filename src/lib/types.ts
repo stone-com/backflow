@@ -164,3 +164,150 @@ export interface AuditEntry {
   after: Record<string, unknown> | null
   created_at: string
 }
+
+// ---- M-B records ----
+
+export type CustomerType = 'residential_owner' | 'business' | 'hoa' | 'property_manager' | 'other'
+
+export interface Customer {
+  id: string
+  organization_id: string
+  name: string
+  type: CustomerType
+  contact_name: string | null
+  phone: string | null
+  phone_alt: string | null
+  email: string | null
+  email_alt: string | null
+  billing_street: string | null
+  billing_city: string | null
+  billing_state: string | null
+  billing_zip: string | null
+  mailing_street: string | null
+  mailing_city: string | null
+  mailing_state: string | null
+  mailing_zip: string | null
+  auto_renew_annual_service: boolean
+  consolidated_billing: boolean
+  preferred_contact_method: 'email' | 'phone' | 'text' | 'mail' | null
+  reminder_opt_out_email: boolean
+  reminder_opt_out_sms: boolean
+  legacy_id: string | null
+  notes: string | null
+  created_at: string
+  deleted_at: string | null
+}
+
+export interface Site {
+  id: string
+  organization_id: string
+  customer_id: string
+  facility_name: string | null
+  street: string
+  city: string | null
+  state: string | null
+  zip: string | null
+  lat: number | null
+  lng: number | null
+  geocode_status: 'pending' | 'ok' | 'failed' | 'manual'
+  site_class: 'commercial' | 'residential'
+  purveyor_id: string | null
+  purveyor_account_number: string | null
+  pws_id_override: string | null
+  meter_numbers: string | null
+  contact_name: string | null
+  contact_phone: string | null
+  contact_email: string | null
+  access_notes: string | null
+  gate_code: string | null
+  hazard_warnings: string | null
+  confined_space: boolean
+  preferred_time_window: string | null
+  notes: string | null
+  created_at: string
+  deleted_at: string | null
+}
+
+export interface Assembly {
+  id: string
+  organization_id: string
+  site_id: string
+  assembly_type: string
+  manufacturer: string | null
+  model: string | null
+  serial_number: string | null
+  size: string | null
+  location: string | null
+  hazard_type: string | null
+  hazard_degree: 'high' | 'low' | 'unknown'
+  protection: 'premises' | 'in_premises' | 'unknown'
+  wa_approved: boolean | null
+  usc_approved: boolean | null
+  proper_installation: boolean | null
+  proper_orientation: boolean | null
+  installation_status: 'existing' | 'new' | 'replacement'
+  install_date: string | null
+  old_serial_number: string | null
+  replaces_assembly_id: string | null
+  replaced_by_assembly_id: string | null
+  meter_number: string | null
+  purveyor_assembly_id: string | null
+  bypass_manufacturer: string | null
+  bypass_model: string | null
+  bypass_serial_number: string | null
+  bypass_size: string | null
+  status: 'active' | 'replaced' | 'removed'
+  service_month: number | null
+  next_due_date: string | null
+  test_frequency_months: number
+  legacy_status_flag: string | null
+  notes: string | null
+  created_at: string
+  deleted_at: string | null
+}
+
+export interface LegacyTestRecord {
+  id: string
+  assembly_id: string
+  test_date: string | null
+  result: 'pass' | 'fail' | null
+  tester_name: string | null
+  legacy_job_number: string | null
+  notes: string | null
+  raw: Record<string, string>
+}
+
+export interface SearchHit {
+  kind: 'customer' | 'site' | 'assembly'
+  id: string
+  title: string
+  subtitle: string
+  customer_id: string
+  site_id: string | null
+}
+
+export interface ImportRowResult {
+  row: number
+  status: 'ok' | 'skipped' | 'error'
+  messages: string[]
+  customer_id?: string
+  site_id?: string
+  assembly_id?: string
+}
+
+export interface ImportResult {
+  batch_id: string | null
+  dry_run: boolean
+  summary: Record<string, number>
+  rows: ImportRowResult[]
+}
+
+export interface ImportBatch {
+  id: string
+  file_name: string | null
+  status: 'committed' | 'rolled_back'
+  row_count: number
+  summary: Record<string, number>
+  created_at: string
+  rolled_back_at: string | null
+}

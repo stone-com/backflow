@@ -1,10 +1,11 @@
 import { NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 
-interface NavItem { to: string; label: string; ownerOnly?: boolean; end?: boolean }
+interface NavItem { to: string; label: string; ownerOnly?: boolean; end?: boolean; needsRecords?: boolean }
 
 const NAV: NavItem[] = [
   { to: '/', label: 'Home', end: true },
+  { to: '/customers', label: 'Customers', needsRecords: true },
   { to: '/me', label: 'My credentials' },
   { to: '/settings/company', label: 'Company', ownerOnly: true },
   { to: '/settings/team', label: 'Team', ownerOnly: true },
@@ -18,7 +19,8 @@ const linkClass = ({ isActive }: { isActive: boolean }) =>
 
 export function AppShell() {
   const { profile, organization, isOwner, signOut } = useAuth()
-  const items = NAV.filter((n) => !n.ownerOnly || isOwner)
+  const canSeeRecords = isOwner || Boolean(profile?.permissions?.can_view_all_customers)
+  const items = NAV.filter((n) => (!n.ownerOnly || isOwner) && (!n.needsRecords || canSeeRecords))
 
   return (
     <div className="min-h-full md:flex">
