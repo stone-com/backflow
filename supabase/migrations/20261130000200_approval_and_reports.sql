@@ -314,3 +314,42 @@ begin
     $p$;
   end if;
 end $$;
+
+-- ---------------------------------------------------------------------------
+-- start_test resumes the newest test in an amendment chain (the one not yet superseded),
+-- so a tester opening the assembly on the job lands on the amendment they need to fix.
+-- ---------------------------------------------------------------------------
+create or replace function public.start_test(p_job uuid, p_assembly uuid) returns uuid
+language plpgsql security invoker set search_path = public, pg_temp as $$
+declare v_id uuid; v_job public.jobs; v_asm public.assemblies; v_kit uuid; v_site public.sites;
+begin
+  select id into v_id from public.tests
+  where job_id = p_job and assembly_id = p_assembly and deleted_at is null and amended_by_test_id is null
+  order by created_at desc limit 1;
+  if v_id is not null then return v_id; end if;
+
+  select * into v_job from public.jobs where id = p_job and deleted_at is null;
+  if not found then raise exception 'Job not found'; end if;
+  select * into v_asm from public.assemblies where id = p_assembly and deleted_at is null;
+  if not found then raise exception 'Assembly not found'; end if;
+  select * into v_site from public.sites where id = v_job.site_id;
+
+  -- the assembly joins the job if it wasn't listed (e.g. a new or replacement assembly found on site)
+  if not exists (select 1 from public.job_assemblies where job_id = p_job and assembly_id = p_assembly and deleted_at is null) then
+    insert into public.job_assemblies (organization_id, job_id, assembly_id) values (v_job.organization_id, p_job, p_assembly);
+  end if;
+
+  select id into v_kit from public.test_kits
+  where user_id = auth.uid() and active and deleted_at is null
+  order by is_primary desc, last_lab_verification_date desc nulls last limit 1;
+
+  insert into public.tests (organization_id, job_id, assembly_id, tester_id, test_kit_id, reason, confined_space)
+  values (v_job.organization_id, p_job, p_assembly, auth.uid(), v_kit,
+    case when v_job.job_type = 'repair' then 'repair' when v_job.job_type = 'retest' then 'retest'
+         when v_asm.installation_status in ('new', 'replacement') and v_asm.created_at > now() - interval '90 days' then 'new_install'
+         else 'annual' end,
+    coalesce(v_site.confined_space, false))
+  returning id into v_id;
+  return v_id;
+end $$;
+

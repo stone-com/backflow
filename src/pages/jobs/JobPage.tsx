@@ -76,7 +76,7 @@ function JobLoader({ id, siteId }: { id: string | null; siteId: string | null })
         supabase.from('sites').select('*, customer:customers(*)').eq('id', sid).maybeSingle(),
         supabase.from('assemblies').select('*').eq('site_id', sid).is('deleted_at', null).order('status').order('assembly_type'),
         id ? supabase.from('job_assemblies').select('assembly_id').eq('job_id', id).is('deleted_at', null) : Promise.resolve({ data: [], error: null }),
-        id ? supabase.from('tests').select('id, assembly_id, review_status, overall_result, initial_result, tester_id, deleted_at').eq('job_id', id).is('deleted_at', null)
+        id ? supabase.from('tests').select('id, assembly_id, review_status, overall_result, initial_result, tester_id, deleted_at').eq('job_id', id).is('deleted_at', null).is('amended_by_test_id', null)
           : Promise.resolve({ data: [], error: null }),
         isOwner ? supabase.from('profiles').select('id, name, role, bat_cert_number').eq('active', true).is('deleted_at', null).order('name')
           : Promise.resolve({ data: [], error: null }),
@@ -172,7 +172,10 @@ function FieldPanel({ job, site, assemblies, jobAssemblyIds, tests }: { job: Job
         <ul className="divide-y divide-slate-100">
           {onJob.map((a) => {
             const t = tests.find((x) => x.assembly_id === a.id)
-            const signed = t && t.review_status !== 'draft'
+            const signed = t && (t.review_status === 'awaiting_review' || t.review_status === 'approved')
+            // A returned test (or a correction) can be fixed even after the job was closed.
+            const mineToEdit = t?.review_status === 'returned' ? t.tester_id === profile?.id
+              : canTest && a.status === 'active' && (!t || t.tester_id === profile?.id)
             return (
               <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
                 <Link to={`/assemblies/${a.id}?job=${job.id}`} className="min-w-0 hover:underline">
@@ -180,9 +183,9 @@ function FieldPanel({ job, site, assemblies, jobAssemblyIds, tests }: { job: Job
                   <span className="block text-sm text-slate-600">{[a.serial_number ? `SN ${a.serial_number}` : 'No serial', a.location].filter(Boolean).join(' · ')}</span>
                   <span className={`block text-sm ${t?.overall_result === 'fail' ? 'text-red-700' : t?.overall_result === 'pass' ? 'text-green-800' : 'text-slate-500'}`}>{testLabel(t)}</span>
                 </Link>
-                {signed ? <Link to={`/tests/${t.id}`} className="btn-secondary">View test</Link>
-                  : canTest && a.status === 'active' && (!t || t.tester_id === profile?.id)
-                    ? <Link to={`/jobs/${job.id}/test/${a.id}`} className="btn-primary">{t ? 'Continue test' : 'Start test'}</Link>
+                {signed || (t && !mineToEdit) ? <Link to={`/tests/${t!.id}`} className="btn-secondary">View test</Link>
+                  : mineToEdit
+                    ? <Link to={`/jobs/${job.id}/test/${a.id}`} className="btn-primary">{!t ? 'Start test' : t.review_status === 'returned' ? 'Fix and re-sign' : 'Continue test'}</Link>
                     : null}
               </li>
             )

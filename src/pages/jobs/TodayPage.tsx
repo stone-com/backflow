@@ -14,7 +14,7 @@ import { SiteAccess } from './JobPage'
 type Stop = Job & {
   site: Site & { customer: Pick<Customer, 'id' | 'name' | 'phone'> }
   job_assemblies: { assembly_id: string; deleted_at: string | null; assembly: { assembly_type: string } | null }[]
-  tests: { id: string; assembly_id: string; review_status: string; overall_result: string | null; deleted_at: string | null }[]
+  tests: { id: string; assembly_id: string; review_status: string; overall_result: string | null; deleted_at: string | null; amended_by_test_id: string | null }[]
 }
 
 /** Today's jobs in order, with access notes and one-tap navigation (spec M11, 6.1 step 1). */
@@ -38,7 +38,7 @@ export function TodayPage() {
     queryKey: ['today', testerId, date],
     queryFn: async () => {
       const { data, error } = await supabase.from('jobs')
-        .select('*, site:sites(*, customer:customers(id, name, phone)), job_assemblies(assembly_id, deleted_at, assembly:assemblies(assembly_type)), tests(id, assembly_id, review_status, overall_result, deleted_at)')
+        .select('*, site:sites(*, customer:customers(id, name, phone)), job_assemblies(assembly_id, deleted_at, assembly:assemblies(assembly_type)), tests(id, assembly_id, review_status, overall_result, deleted_at, amended_by_test_id)')
         .eq('assigned_tester_id', testerId).eq('scheduled_date', date).is('deleted_at', null).neq('status', 'cancelled')
         .order('stop_order', { ascending: true, nullsFirst: false }).order('window_start', { ascending: true, nullsFirst: false })
       if (error) throw error

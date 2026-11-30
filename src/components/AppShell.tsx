@@ -7,6 +7,7 @@ const NAV: NavItem[] = [
   { to: '/', label: 'Home', end: true },
   { to: '/today', label: 'Today' },
   { to: '/jobs', label: 'Jobs' },
+  { to: '/review', label: 'Review', ownerOnly: true },
   { to: '/customers', label: 'Customers', needsRecords: true },
   { to: '/me', label: 'My credentials' },
   { to: '/settings/company', label: 'Company', ownerOnly: true },

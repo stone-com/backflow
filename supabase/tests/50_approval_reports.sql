@@ -104,6 +104,7 @@ select pg_temp.check((select review_status = 'returned' and amended_from_test_id
 select pg_temp.check((select review_status from public.tests where id = :'t1') = 'approved', 'original unchanged');
 select pg_temp.expect_error(format($$select public.amend_test(%L, 'again')$$, :'t1'), 'only one amendment at a time', 'already has');
 select pg_temp.act_as('a1000000-0000-4000-8000-000000000002');
+select pg_temp.check(public.start_test(:'job_id', :'a1') = :'t1b'::uuid, 'tester opening the assembly lands on the amendment');
 select public.sign_test(:'t1b', (select s from sig));
 select pg_temp.act_as('a1000000-0000-4000-8000-000000000001');
 select public.approve_test(:'t1b', :'org' || '/' || :'t1b' || '/v1.pdf', :'generic') as r3 \gset
