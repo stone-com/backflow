@@ -4,7 +4,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../lib/auth'
 import { formatDate, todayIn } from '../../lib/dates'
-import { appleMapsUrl, googleMapsUrl, windowLabel } from '../../lib/jobs'
+import { appleMapsUrl, googleMapsUrl, isAppleDevice, windowLabel } from '../../lib/jobs'
+import { hasCoords, StopsMap } from '../../components/StopsMap'
 import type { Customer, Job, Profile, Site } from '../../lib/types'
 import { ErrorNote, Field, Loading, PageHeader } from '../../components/ui'
 import { JobStatusBadge, testProgress } from './JobsPage'
@@ -84,6 +85,14 @@ export function TodayPage() {
           No jobs {isToday ? 'today' : 'on this day'}.{isOwner && <> Give a job a date and a tester on the <Link className="text-brand-700 underline" to="/jobs">Jobs</Link> page.</>}
         </section>
       ) : (
+        <>
+        <section className="card space-y-2">
+          <StopsMap className="h-72" stops={stops.flatMap((s, i) => hasCoords(s.site)
+            ? [{ id: s.id, lat: s.site.lat!, lng: s.site.lng!, number: i + 1, label: `${i + 1}. ${s.site.facility_name || s.site.street}, ${s.site.city ?? ''}` }] : [])} />
+          {stops.some((s) => !hasCoords(s.site)) && (
+            <p className="text-sm text-slate-600">Not on the map yet (address not located): {stops.map((s, i) => (hasCoords(s.site) ? null : `stop ${i + 1}`)).filter(Boolean).join(', ')}.</p>
+          )}
+        </section>
         <ol className="space-y-3">
           {stops.map((s, i) => {
             const p = testProgress(s)
@@ -107,7 +116,7 @@ export function TodayPage() {
                 <SiteAccess site={s.site} />
                 <div className="flex flex-wrap items-center gap-2">
                   <a className="btn-primary flex-1 sm:flex-none" href={googleMapsUrl(s.site)} target="_blank" rel="noreferrer">Navigate</a>
-                  <a className="btn-secondary" href={appleMapsUrl(s.site)} target="_blank" rel="noreferrer">Apple Maps</a>
+                  {isAppleDevice() && <a className="btn-secondary" href={appleMapsUrl(s.site)} target="_blank" rel="noreferrer">Apple Maps</a>}
                   <Link className="btn-secondary" to={`/jobs/${s.id}`}>Open</Link>
                   {canReorder && stops.length > 1 && (
                     <span className="ml-auto flex gap-1">
@@ -120,6 +129,7 @@ export function TodayPage() {
             )
           })}
         </ol>
+        </>
       )}
     </div>
   )

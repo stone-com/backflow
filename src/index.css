@@ -33,3 +33,10 @@ body { @apply bg-slate-50 text-slate-900 antialiased; }
 @utility card { @apply rounded-xl border border-slate-200 bg-white p-4 shadow-sm; }
 
 @utility badge { @apply inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold; }
+
+/* Numbered map pins (StopsMap) */
+.map-pin {
+  display: flex; height: 30px; width: 30px; align-items: center; justify-content: center;
+  border-radius: 9999px; border: 2px solid #fff; background: var(--color-brand-700); color: #fff;
+  font-weight: 700; font-size: 14px; box-shadow: 0 1px 4px rgb(0 0 0 / 0.4);
+}

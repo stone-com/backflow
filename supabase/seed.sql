@@ -43,6 +43,16 @@ select app.import_records($json$[
   {"customer_name":"Gig Harbor Rentals","customer_type":"property_manager","contact_name":"Lee Park","phone":"253-555-0188","email":"lee@example.com","site_street":"7700 Pioneer Way","site_city":"Gig Harbor","site_zip":"98335","purveyor_name":"Washington Water","assembly_type":"DCVA","manufacturer":"Watts","model":"LF007","serial_number":"WT-LF2290","size":"3/4","location":"Meter box","hazard_type":"Irrigation","service_month":"7","legacy_status_flag":"Jul","last_test_date":"2025-07-09","last_test_result":"pass"}
 ]$json$::jsonb, 'demo-seed', '{}', '{}', false);
 
+-- Demo map pins: approximate coordinates (the geocoder fills these in for real sites).
+update public.sites s set lat = v.lat, lng = v.lng, geocode_status = 'ok', geocoded_at = now()
+from (values
+  ('4410 Ruddell Rd SE', 47.0157, -122.8018), ('3320 Willamette Dr NE', 47.0790, -122.7720),
+  ('5501 Capitol Blvd SE', 46.9890, -122.9070), ('8200 Martin Way E', 47.0560, -122.7530),
+  ('8240 Martin Way E', 47.0566, -122.7518), ('1622 Yelm Hwy SE', 47.0050, -122.8670),
+  ('201 1st St S', 46.9420, -122.6060), ('1500 Center Dr', 47.0960, -122.6540), ('7700 Pioneer Way', 47.3290, -122.5850)
+) as v(street, lat, lng)
+where s.street = v.street;
+
 -- Jobs: turn the demo flags into jobs, then give the dev tester a day of work (today, in order).
 select app.jobs_from_legacy_flags(false);
 with today as (select (now() at time zone 'America/Los_Angeles')::date as d),

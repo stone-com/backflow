@@ -5,12 +5,13 @@ import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../lib/auth'
 import { addressLine, blankToNull } from '../../lib/format'
 import { formatDateTime } from '../../lib/dates'
-import { appleMapsUrl, googleMapsUrl, JOB_STATUSES, JOB_TYPE_LABELS, whenLabel, windowLabel } from '../../lib/jobs'
+import { appleMapsUrl, googleMapsUrl, isAppleDevice, JOB_STATUSES, JOB_TYPE_LABELS, whenLabel, windowLabel } from '../../lib/jobs'
 import type { Assembly, Customer, Job, Profile, SearchHit, Site, Test } from '../../lib/types'
 import { ErrorNote, Field, Loading, PageHeader, SavedNote } from '../../components/ui'
 import { SelectField, TextArea, TextField } from '../../components/form'
 import { useDraft } from '../../lib/useDraft'
 import { JobStatusBadge } from './JobsPage'
+import { hasCoords, StopsMap } from '../../components/StopsMap'
 
 type SiteFull = Site & { customer: Customer }
 type JobTest = Pick<Test, 'id' | 'assembly_id' | 'review_status' | 'overall_result' | 'initial_result' | 'tester_id' | 'deleted_at'>
@@ -145,9 +146,10 @@ function FieldPanel({ job, site, assemblies, jobAssemblyIds, tests }: { job: Job
           </div>
           <div className="flex flex-wrap gap-2">
             <a className="btn-primary" href={googleMapsUrl(site)} target="_blank" rel="noreferrer">Navigate</a>
-            <a className="btn-secondary" href={appleMapsUrl(site)} target="_blank" rel="noreferrer">Apple Maps</a>
+            {isAppleDevice() && <a className="btn-secondary" href={appleMapsUrl(site)} target="_blank" rel="noreferrer">Apple Maps</a>}
           </div>
         </div>
+        {hasCoords(site) && <StopsMap className="h-56" stops={[{ id: site.id, lat: site.lat!, lng: site.lng!, label: `${site.facility_name || site.street}, ${site.city ?? ''}` }]} />}
         <SiteAccess site={site} />
         {mine && (
           <div className="flex flex-wrap items-center gap-3 border-t border-slate-100 pt-3 text-sm">

@@ -6,6 +6,8 @@ Newest first. Each entry: date, decision, why, who decided.
 
 | Decision | Why | Decided by |
 | --- | --- | --- |
+| In-app map uses Leaflet with free OpenStreetMap tiles (no key); tile URL can be swapped with `VITE_MAP_TILE_URL` | Owner asked for a map inside the app; free to start, and spec 10.2 keeps maps behind an adapter | Stone (asked), Claude (provider) |
+| Apple Maps button only shows on Apple devices; Navigate (Google Maps) shows everywhere | Owner may not have an iPhone | Stone |
 | Testers see records on jobs assigned to them; cancelled jobs don't count | Spec 3.1 | Claude (M-C) |
 | Flag mapping: C = completed, X = confirmed, Auto = confirmed, a month = scheduled for the next such month (this month counts); one job per address per outcome | Spec 6.5; the year isn't in the flag, so the next occurrence is the safe guess | Claude (M-C) |
 | A job can have an exact date or only a target month | Imported month flags have no day; scheduling UI is Phase 2 | Claude (M-C) |
