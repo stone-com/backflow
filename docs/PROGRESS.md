@@ -18,7 +18,7 @@ Update this file at the end of every work session. Newest entries at the top of 
 
 ## Next up
 
-- Review and merge the map (#4), testing-only (#5) and M-D pull requests, in that order.
+- Review and merge the M-D pull request (map #4 and testing-only #5 are merged).
 - Get the blank **City of Lacey** and **Washington Water** test report PDFs from the owner, so the reports can match them field for field.
 - Owner to confirm the certification statement (Settings > Rules) since it prints on every report.
 - Start **M-E Submission + due dates**: email approved reports to purveyors (test mode first), next due dates, auto-renew jobs,
