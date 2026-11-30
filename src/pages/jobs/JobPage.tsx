@@ -11,6 +11,7 @@ import { ErrorNote, Field, Loading, PageHeader, SavedNote } from '../../componen
 import { SelectField, TextArea, TextField } from '../../components/form'
 import { useDraft } from '../../lib/useDraft'
 import { JobStatusBadge } from './JobsPage'
+import { useOffersRepairs } from '../../lib/services'
 import { hasCoords, StopsMap } from '../../components/StopsMap'
 
 type SiteFull = Site & { customer: Customer }
@@ -296,13 +297,16 @@ function JobForm({ job, site, assemblies, jobAssemblyIds, tests, testers }: {
   })
 
   const p = { draft, set }
+  const offersRepairs = useOffersRepairs()
+  const typeOptions = Object.entries(JOB_TYPE_LABELS).filter(([v]) => v !== 'repair' || offersRepairs || draft.job_type === 'repair')
+    .map(([value, label]) => ({ value, label }))
   const testerOptions = testers.map((t) => ({ value: t.id, label: `${t.name}${t.role === 'owner' ? ' (owner)' : ''}${t.bat_cert_number ? '' : ' · no BAT cert on file'}` }))
   return (
     <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); save.mutate() }}>
       <section className="card space-y-4">
         <h2 className="text-lg font-semibold">{job ? 'Job details' : 'Plan the visit'}</h2>
         <div className="grid gap-4 sm:grid-cols-3">
-          <SelectField {...p} k="job_type" label="Type" options={Object.entries(JOB_TYPE_LABELS).map(([value, label]) => ({ value, label }))} />
+          <SelectField {...p} k="job_type" label="Type" options={typeOptions} />
           <SelectField {...p} k="status" label="Status" options={JOB_STATUSES} />
           <SelectField {...p} k="assigned_tester_id" label="Tester" allowEmpty="Not assigned" options={testerOptions} />
           <TextField {...p} k="scheduled_date" label="Date" type="date" />

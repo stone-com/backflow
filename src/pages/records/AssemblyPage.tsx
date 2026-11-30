@@ -179,10 +179,15 @@ function ReplacePanel({ assembly, jobId }: { assembly: Assembly; jobId: string |
       if (jobId) { qc.invalidateQueries({ queryKey: ['job', jobId] }); navigate(`/jobs/${jobId}`) } else navigate(`/assemblies/${newId}`)
     },
   })
-  if (!open) return <button className="btn-secondary" onClick={() => setOpen(true)}>Record a replacement</button>
+  if (!open) return (
+    <div className="flex flex-wrap items-center gap-3">
+      <button className="btn-secondary" onClick={() => setOpen(true)}>This assembly was replaced</button>
+      <span className="text-sm text-slate-600">Use when a new assembly is found in its place (by anyone). The report needs the old serial.</span>
+    </div>
+  )
   return (
     <form className="card space-y-4" onSubmit={(e) => { e.preventDefault(); replace.mutate() }}>
-      <h2 className="text-lg font-semibold">Replace this assembly</h2>
+      <h2 className="text-lg font-semibold">Record the new assembly</h2>
       <p className="text-sm text-slate-600">The current record is kept and marked replaced. Its serial number becomes the new one's "old S/N".</p>
       <div className="grid gap-4 sm:grid-cols-3">
         <Field label="Make"><input className="input" value={n.manufacturer} onChange={(e) => setN({ ...n, manufacturer: e.target.value })} /></Field>

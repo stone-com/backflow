@@ -7,6 +7,8 @@ Newest first. Each entry: date, decision, why, who decided.
 | Decision | Why | Decided by |
 | --- | --- | --- |
 | In-app map uses Leaflet with free OpenStreetMap tiles (no key); tile URL can be swapped with `VITE_MAP_TILE_URL` | Owner asked for a map inside the app; free to start, and spec 10.2 keeps maps behind an adapter | Stone (asked), Claude (provider) |
+| Repairs are off by default (Settings > Company > "We repair assemblies"); a failed assembly is recorded as failed and its job needs a retest. Data fields stay so it can be turned on | Stone: the owner only tests, no repairs | Stone |
+| "This assembly was replaced" stays: it records a new assembly someone else installed, keeping the old serial the WA report needs | Recording a replacement isn't doing one | Claude |
 | Apple Maps button only shows on Apple devices; Navigate (Google Maps) shows everywhere | Owner may not have an iPhone | Stone |
 | Testers see records on jobs assigned to them; cancelled jobs don't count | Spec 3.1 | Claude (M-C) |
 | Flag mapping: C = completed, X = confirmed, Auto = confirmed, a month = scheduled for the next such month (this month counts); one job per address per outcome | Spec 6.5; the year isn't in the flag, so the next occurrence is the safe guess | Claude (M-C) |
