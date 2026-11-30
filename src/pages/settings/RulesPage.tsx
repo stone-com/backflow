@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../lib/auth'
 import { useRuleSet } from '../../lib/useRuleSet'
-import { NUMERIC_READINGS } from '../../lib/readings'
+import { numericReadings } from '../../lib/readings'
 import { formatDateTime } from '../../lib/dates'
 import type { AssemblyType, PassFailThreshold, RuleSet } from '../../lib/types'
 import { ErrorNote, Field, Loading, PageHeader, SavedNote } from '../../components/ui'
@@ -124,12 +124,9 @@ function Thresholds({ ruleSet }: { ruleSet: RuleSet }) {
 
   if (q.isLoading) return <Loading />
   const types = q.data?.types ?? []
-  const schema = types.find((t) => t.code === type)?.reading_schema ?? 'dcva'
-  const readings = NUMERIC_READINGS[schema] ?? []
-  const labelFor = (t: PassFailThreshold) => {
-    const s = types.find((x) => x.code === t.assembly_type)?.reading_schema ?? ''
-    return NUMERIC_READINGS[s]?.find((r) => r.key === t.reading_key)?.label ?? t.reading_key
-  }
+  const readings = numericReadings(type)
+  const labelFor = (t: PassFailThreshold) =>
+    numericReadings(t.assembly_type).find((r) => r.key === t.reading_key)?.label ?? t.reading_key
 
   return (
     <section className="card space-y-4">

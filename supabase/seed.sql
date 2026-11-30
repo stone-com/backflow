@@ -42,3 +42,16 @@ select app.import_records($json$[
   {"customer_name":"Robert Fisher","phone":"360-555-0133","site_street":"3320 Willamette Dr NE","site_city":"Lacey","site_zip":"98516","purveyor_name":"Thurston PUD","assembly_type":"PVBA","manufacturer":"Febco","model":"765","serial_number":"FB-11007","size":"3/4","location":"Front flower bed","hazard_type":"Irrigation","service_month":"5","legacy_status_flag":"May","last_test_date":"2025-05-21","last_test_result":"pass"},
   {"customer_name":"Gig Harbor Rentals","customer_type":"property_manager","contact_name":"Lee Park","phone":"253-555-0188","email":"lee@example.com","site_street":"7700 Pioneer Way","site_city":"Gig Harbor","site_zip":"98335","purveyor_name":"Washington Water","assembly_type":"DCVA","manufacturer":"Watts","model":"LF007","serial_number":"WT-LF2290","size":"3/4","location":"Meter box","hazard_type":"Irrigation","service_month":"7","legacy_status_flag":"Jul","last_test_date":"2025-07-09","last_test_result":"pass"}
 ]$json$::jsonb, 'demo-seed', '{}', '{}', false);
+
+-- Jobs: turn the demo flags into jobs, then give the dev tester a day of work (today, in order).
+select app.jobs_from_legacy_flags(false);
+with today as (select (now() at time zone 'America/Los_Angeles')::date as d),
+picked as (
+  select j.id, row_number() over (order by s.street) as n
+  from public.jobs j join public.sites s on s.id = j.site_id
+  where j.status in ('scheduled', 'confirmed') and s.city in ('Lacey', 'Olympia', 'Tumwater')
+)
+update public.jobs j set assigned_tester_id = '22222222-2222-4222-8222-222222222222',
+  scheduled_date = (select d from today), stop_order = p.n, status = 'confirmed',
+  window_start = case p.n when 1 then '08:00'::time end, window_end = case p.n when 1 then '10:00'::time end
+from picked p where p.id = j.id and p.n <= 3;

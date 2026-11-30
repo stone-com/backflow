@@ -5,6 +5,8 @@ interface NavItem { to: string; label: string; ownerOnly?: boolean; end?: boolea
 
 const NAV: NavItem[] = [
   { to: '/', label: 'Home', end: true },
+  { to: '/today', label: 'Today' },
+  { to: '/jobs', label: 'Jobs' },
   { to: '/customers', label: 'Customers', needsRecords: true },
   { to: '/me', label: 'My credentials' },
   { to: '/settings/company', label: 'Company', ownerOnly: true },
