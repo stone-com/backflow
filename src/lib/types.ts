@@ -394,6 +394,9 @@ export interface Test {
   kit_snapshot: { make: string; model: string | null; serial_number: string; last_lab_verification_date: string | null } | null
   review_status: ReviewStatus
   review_notes: string | null
+  reviewed_at?: string | null
+  amended_from_test_id: string | null
+  amended_by_test_id: string | null
   locked: boolean
   updated_at: string
   created_at: string
@@ -412,4 +415,19 @@ export interface Photo {
   caption: string | null
   taken_at: string | null
   created_at: string
+}
+
+// ---- M-D approval + reports ----
+export interface Report {
+  id: string
+  test_id: string
+  template_id: string | null
+  template_code: string
+  version: number
+  storage_path: string
+  file_size: number | null
+  generated_at: string
+  amended_from_report_id: string | null
+  is_current: boolean
+  notes: string | null
 }
