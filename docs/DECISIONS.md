@@ -6,6 +6,13 @@ Newest first. Each entry: date, decision, why, who decided.
 
 | Decision | Why | Decided by |
 | --- | --- | --- |
+| Testers see records on jobs assigned to them; cancelled jobs don't count | Spec 3.1 | Claude (M-C) |
+| Flag mapping: C = completed, X = confirmed, Auto = confirmed, a month = scheduled for the next such month (this month counts); one job per address per outcome | Spec 6.5; the year isn't in the flag, so the next occurrence is the safe guess | Claude (M-C) |
+| A job can have an exact date or only a target month | Imported month flags have no day; scheduling UI is Phase 2 | Claude (M-C) |
+| Signing is checked again on the server (cert, kit age from the rule set, result present); only the tester who did the test can sign | Spec M7 and WAC 246-292-036(13); the UI check alone could be bypassed | Claude (M-C) |
+| Signatures are stored as PNG images in their own table, not in Storage | Keeps them immutable with the test and out of the audit log's before/after copies | Claude (M-C) |
+| A failed test that isn't passed after repair sets the job to needs retest; passing jobs stay as they are until approval (M-D) | Spec 6.1 step 7 and 6.2 step 4 | Claude (M-C) |
+| Drafts autosave on the phone and save to the server at each step | No offline mode in the MVP; a dropped signal mustn't lose readings | Claude (M-C) |
 | Testers see customer records only with the "can see all customers" permission until M-C adds job assignment | Spec 3.1 says testers see their assigned jobs; jobs don't exist yet | Claude (M-B) |
 | Import matches customers by name, sites by normalized street + ZIP under that customer, assemblies by serial at that site | Spec M2 asks for duplicate detection on address and serial; the preview shows every match before anything is written | Claude (M-B) |
 | Imports offer "skip" or "fill in blanks only"; they never overwrite existing values | Safer default; any import can be undone | Claude (M-B) |

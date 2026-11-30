@@ -7,8 +7,8 @@ Update this file at the end of every work session. Newest entries at the top of 
 | Release | Status | Branch / PR |
 | --- | --- | --- |
 | M-A Foundation | Done, merged | PR #1 |
-| M-B Records + import | Done, in review | `m-b-records` (PR) |
-| M-C Field test | Not started | |
+| M-B Records + import | Done, merged | PR #2 |
+| M-C Field test | Done, in review | `m-c-field-test` (PR) |
 | M-D Approval + reports | Not started | |
 | M-E Submission + due dates | Not started | |
 | Phase 2a Office | Not started | |
@@ -18,12 +18,47 @@ Update this file at the end of every work session. Newest entries at the top of 
 
 ## Next up
 
-- Review and merge the M-B pull request.
-- When the owner's real Excel files are available: run them through Import > Preview and adjust the column aliases in
-  `src/lib/importer.ts` (IMPORT_FIELDS) if headings aren't recognized.
-- Start **M-C Field test**: jobs and status pipeline (legacy C/X/month flags become jobs), Today screen with Maps handoff,
-  phone test form for all 8 assembly types, repairs + final test, kit/cert blocking, signature, photos, draft autosave.
-  M-C also widens tester access from "can_view_all_customers" to "sites on my assigned jobs" (see `app.can_view_all_customers`).
+- Review and merge the M-C pull request.
+- On the real data: after an import, open **Jobs > Jobs from imported flags > Preview** to turn C / X / month / Auto flags into jobs.
+- Start **M-D Approval + reports**: approval queue with PDF preview, edit with note (readings change → back to tester to re-sign),
+  return to tester, bulk approve, amendments; Lacey / Washington Water / generic WA PDF templates. Approval sets the job to `completed`.
+- Ask the owner what "Buffer" and "Held backpressure" mean (stored, not on reports yet).
+
+## M-C Field test checklist
+
+- [x] Tables: jobs, job_assemblies, tests, test_signatures, photos (`supabase/migrations/20261130000100_jobs_and_tests.sql`)
+- [x] Tester access widened: testers see the customers, sites, assemblies, history and photos on jobs assigned to them
+      (cancelled jobs don't count), or everything with the "can see all customers" permission. Testers can reorder their stops
+      and record arrival, but can't create jobs or change status/dates (trigger)
+- [x] Job numbers from a sequence (old Job Tracker # kept when given); statuses due → contacted → scheduled → confirmed →
+      completed / needs retest / cancelled; exact date or just a target month
+- [x] Legacy flags → jobs: `jobs_from_legacy_flags()` with preview. C = completed, X and Auto = confirmed, a month = scheduled for
+      the next such month; assemblies at one address share a job; safe to run again
+- [x] Screens: Jobs (filters, flags tool), Job (plan the visit, assemblies on the job; field panel with access notes, navigate,
+      arrived/leaving, add an assembly found on site or a replacement), Today (stops in order, Google/Apple Maps, reorder),
+      jobs on the Site page, home tiles (my stops, awaiting review, needs retest, unassigned)
+- [x] Phone test form, 5 steps: confirm assembly → initial test (form per type for all 8 types, detector main + bypass) →
+      repair (per-component cleaned/replaced + parts) and test after repair, or "can't repair now" → other fields (line pressure,
+      shutoffs, meter reading, service restored, comments, photos) → kit + sign
+- [x] Pass/fail: tester chooses; a suggestion appears only when the owner has entered thresholds, and a disagreement is saved
+      as a warning for the reviewer (never blocks)
+- [x] Signing (`sign_test()`, server side): blocked by an expired BAT cert, a kit verified more than the rule set's
+      `calibration_max_age_days` before the test date, missing result, or a repair with no description/parts. Only the tester who
+      did the test can sign. Snapshots cert #, kit and assembly details; locks the test; failed → job `needs_retest`
+- [x] Signed tests are read-only (RLS + trigger); review fields can only change through functions
+- [x] Draft autosave on the phone (localStorage) plus save to the server on every step; restored after a reload
+- [x] Photos: camera or library, compressed to 1600 px JPEG before upload, private `photos` bucket, shown on the test and assembly
+- [x] Assembly timeline shows app tests; test detail page
+- [x] Tests: 38 unit tests, SQL tests `40_jobs_tests.sql`, headless-browser run as tester on an iPhone 13 (two full tests incl. a
+      repair, reload restore, kit blocking) and owner on desktop, no console errors
+
+### Known gaps / notes (M-C)
+- A different BAT doing the final test after a repair: columns exist (`final_tester_id`, `final_test_kit_id`), no screen yet.
+- Owner edits of a signed test, returning it, and approval are M-D. Until then a signed test can't be changed by anyone.
+- "Buffer" and "Held backpressure" are stored with their old labels and kept off reports until their meaning is known.
+- Photos can't be deleted from the screen yet (soft delete is allowed by the database).
+- Running the SQL tests on a seeded local Supabase: `10_foundation_rls.sql` counts all purveyors as superuser and fails because
+  of the dev seed. The tests are meant for the empty database `npm run db:test` creates.
 
 ## M-B Records + import checklist
 
@@ -66,6 +101,9 @@ Update this file at the end of every work session. Newest entries at the top of 
 - The certification statement wording was drafted from WAC 246-292-036(12). The owner should confirm it (Settings > Rules).
 
 ## Log
+
+### 2026-11-30 (later)
+- M-B merged (PR #2). M-C Field test built on branch `m-c-field-test`.
 
 ### 2026-11-30
 - M-B Records + import built on branch `m-b-records`. Browser run found and fixed two bugs (New customer page didn't open;

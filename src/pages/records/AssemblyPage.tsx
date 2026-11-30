@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../lib/auth'
 import { addressLine, blankToNull, MONTH_NAMES } from '../../lib/format'
 import { formatDate, formatDateTime } from '../../lib/dates'
-import type { Assembly, AssemblyType, AuditEntry, LegacyTestRecord, Site } from '../../lib/types'
+import type { Assembly, AssemblyType, AuditEntry, LegacyTestRecord, Site, Test } from '../../lib/types'
+import { Photos } from '../../components/Photos'
 import { ErrorNote, Field, Loading, PageHeader, SavedNote } from '../../components/ui'
 import { SelectField, TextArea, TextField, TriState } from '../../components/form'
 import { useDraft } from '../../lib/useDraft'
@@ -27,8 +28,17 @@ type SiteWithCustomer = Site & { customer: { id: string; name: string } }
 
 interface Linked { id: string; serial_number: string | null; assembly_type: string }
 
+type AppTest = Pick<Test, 'id' | 'test_date' | 'overall_result' | 'initial_result' | 'review_status' | 'signer_name'>
+
+/** When opened from a job (?job=), new and replacement assemblies join that visit. */
+async function addToJob(jobId: string, assemblyId: string, organizationId: string) {
+  const { error } = await supabase.from('job_assemblies').insert({ organization_id: organizationId, job_id: jobId, assembly_id: assemblyId })
+  if (error && error.code !== '23505') throw error
+}
+
 export function AssemblyPage() {
   const { id, siteId } = useParams()
+  const jobId = useSearchParams()[0].get('job')
   const isNew = !id
   const { isOwner } = useAuth()
   const q = useQuery({
@@ -45,25 +55,29 @@ export function AssemblyPage() {
       const s = await supabase.from('sites').select('*, customer:customers(id, name)').eq('id', assembly?.site_id ?? siteId!).maybeSingle()
       if (s.error) throw s.error
       const site = s.data as SiteWithCustomer | null
-      let history: LegacyTestRecord[] = [], audit: AuditEntry[] = [], linked: Linked[] = []
+      let history: LegacyTestRecord[] = [], audit: AuditEntry[] = [], linked: Linked[] = [], tests: AppTest[] = []
       if (assembly) {
         const ids = [assembly.replaces_assembly_id, assembly.replaced_by_assembly_id].filter(Boolean) as string[]
-        const [h, l, au] = await Promise.all([
+        const [h, l, au, t] = await Promise.all([
           supabase.from('legacy_test_records').select('*').eq('assembly_id', assembly.id).order('test_date', { ascending: false }),
           ids.length ? supabase.from('assemblies').select('id, serial_number, assembly_type').in('id', ids) : Promise.resolve({ data: [], error: null }),
           isOwner ? supabase.from('audit_log').select('*').eq('entity', 'assemblies').eq('entity_id', assembly.id).order('id', { ascending: false }).limit(50)
             : Promise.resolve({ data: [], error: null }),
+          supabase.from('tests').select('id, test_date, overall_result, initial_result, review_status, signer_name')
+            .eq('assembly_id', assembly.id).is('deleted_at', null).order('test_date', { ascending: false }),
         ])
         if (h.error) throw h.error
+        if (t.error) throw t.error
         history = h.data as LegacyTestRecord[]; linked = (l.data ?? []) as Linked[]; audit = (au.data ?? []) as AuditEntry[]
+        tests = t.data as AppTest[]
       }
-      return { assembly, site, types: types.data as AssemblyType[], history, linked, audit }
+      return { assembly, site, types: types.data as AssemblyType[], history, linked, audit, tests }
     },
   })
 
   if (q.isLoading) return <Loading />
   if (!q.data?.site || (!isNew && !q.data.assembly)) return <ErrorNote error={q.error ?? 'Assembly not found.'} />
-  const { assembly, site, types, history, linked, audit } = q.data
+  const { assembly, site, types, history, linked, audit, tests } = q.data
   const title = assembly ? `${assembly.assembly_type}${assembly.serial_number ? ` · SN ${assembly.serial_number}` : ''}` : 'New assembly'
 
   return (
@@ -78,17 +92,29 @@ export function AssemblyPage() {
           {linked.find((l) => l.id === assembly.replaced_by_assembly_id) && <> See the <Link className="text-brand-700 underline" to={`/assemblies/${assembly.replaced_by_assembly_id}`}>replacement</Link>.</>}
         </div>
       )}
-      {assembly && <Timeline assembly={assembly} history={history} audit={audit} linked={linked} />}
-      {assembly?.status === 'active' && <ReplacePanel assembly={assembly} />}
-      <AssemblyForm key={assembly?.id ?? 'new'} assembly={assembly} siteId={site.id} types={types} />
+      {jobId && <Link to={`/jobs/${jobId}`} className="btn-secondary">Back to the job</Link>}
+      {assembly && <Timeline assembly={assembly} history={history} audit={audit} linked={linked} tests={tests} />}
+      {assembly && <section className="card"><Photos target={{ organizationId: assembly.organization_id, siteId: assembly.site_id, assemblyId: assembly.id }} /></section>}
+      {assembly?.status === 'active' && <ReplacePanel assembly={assembly} jobId={jobId} />}
+      <AssemblyForm key={assembly?.id ?? 'new'} assembly={assembly} siteId={site.id} types={types} jobId={jobId} />
     </div>
   )
 }
 
 interface TimelineItem { key: string; date: string; sortKey: string; title: string; detail?: string; tone: 'pass' | 'fail' | 'info'; link?: string }
 
-function Timeline({ assembly, history, audit, linked }: { assembly: Assembly; history: LegacyTestRecord[]; audit: AuditEntry[]; linked: Linked[] }) {
+function Timeline({ assembly, history, audit, linked, tests }: { assembly: Assembly; history: LegacyTestRecord[]; audit: AuditEntry[]; linked: Linked[]; tests: AppTest[] }) {
   const items: TimelineItem[] = []
+  const reviewText: Record<string, string> = { draft: 'Draft, not signed', awaiting_review: 'Awaiting review', returned: 'Returned to tester', approved: 'Approved' }
+  for (const t of tests) {
+    const r = t.overall_result ?? t.initial_result
+    items.push({
+      key: `t-${t.id}`, date: formatDate(t.test_date), sortKey: t.test_date,
+      title: `Test${r ? `: ${r === 'pass' ? 'Passed' : 'Failed'}` : ''}`,
+      detail: [t.signer_name && `Tester ${t.signer_name}`, reviewText[t.review_status]].filter(Boolean).join(' · '),
+      tone: r === 'fail' ? 'fail' : r === 'pass' ? 'pass' : 'info', link: `/tests/${t.id}`,
+    })
+  }
   for (const h of history) {
     items.push({
       key: `h-${h.id}`, date: formatDate(h.test_date), sortKey: h.test_date ?? '0000',
@@ -136,7 +162,7 @@ function Timeline({ assembly, history, audit, linked }: { assembly: Assembly; hi
   )
 }
 
-function ReplacePanel({ assembly }: { assembly: Assembly }) {
+function ReplacePanel({ assembly, jobId }: { assembly: Assembly; jobId: string | null }) {
   const [open, setOpen] = useState(false)
   const navigate = useNavigate()
   const qc = useQueryClient()
@@ -145,11 +171,12 @@ function ReplacePanel({ assembly }: { assembly: Assembly }) {
     mutationFn: async () => {
       const { data, error } = await supabase.rpc('replace_assembly', { p_old: assembly.id, p_new: blankToNull({ ...n }) })
       if (error) throw error
+      if (jobId) await addToJob(jobId, data as string, assembly.organization_id)
       return data as string
     },
     onSuccess: (newId) => {
       qc.invalidateQueries({ queryKey: ['site', assembly.site_id] }); qc.invalidateQueries({ queryKey: ['assembly', assembly.id] })
-      navigate(`/assemblies/${newId}`)
+      if (jobId) { qc.invalidateQueries({ queryKey: ['job', jobId] }); navigate(`/jobs/${jobId}`) } else navigate(`/assemblies/${newId}`)
     },
   })
   if (!open) return <button className="btn-secondary" onClick={() => setOpen(true)}>Record a replacement</button>
@@ -173,7 +200,7 @@ function ReplacePanel({ assembly }: { assembly: Assembly }) {
   )
 }
 
-function AssemblyForm({ assembly, siteId, types }: { assembly: Assembly | null; siteId: string; types: AssemblyType[] }) {
+function AssemblyForm({ assembly, siteId, types, jobId }: { assembly: Assembly | null; siteId: string; types: AssemblyType[]; jobId: string | null }) {
   const { isOwner, organization } = useAuth()
   const navigate = useNavigate()
   const qc = useQueryClient()
@@ -191,11 +218,13 @@ function AssemblyForm({ assembly, siteId, types }: { assembly: Assembly | null; 
       }
       const { data, error } = await supabase.from('assemblies').insert({ ...row, organization_id: organization!.id, site_id: siteId }).select('id').single()
       if (error) throw error
+      if (jobId) await addToJob(jobId, data.id, organization!.id)
       return data.id as string
     },
     onSuccess: (aid) => {
       qc.invalidateQueries({ queryKey: ['assembly', aid] }); qc.invalidateQueries({ queryKey: ['site', siteId] })
-      if (!assembly) navigate(`/assemblies/${aid}`, { replace: true })
+      if (!assembly && jobId) { qc.invalidateQueries({ queryKey: ['job', jobId] }); navigate(`/jobs/${jobId}`, { replace: true }) }
+      else if (!assembly) navigate(`/assemblies/${aid}`, { replace: true })
       else { setSaved(true); setTimeout(() => setSaved(false), 2500) }
     },
   })

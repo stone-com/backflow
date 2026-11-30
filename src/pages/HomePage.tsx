@@ -8,6 +8,46 @@ import { todayIn } from '../lib/dates'
 import type { Profile, TestKit } from '../lib/types'
 import { ComplianceBadge, Loading, PageHeader } from '../components/ui'
 
+function WorkSummary() {
+  const { profile, organization, isOwner } = useAuth()
+  const today = todayIn(organization?.timezone)
+  const q = useQuery({
+    queryKey: ['work-summary', profile?.id, today, isOwner],
+    queryFn: async () => {
+      const count = async (req: PromiseLike<{ count: number | null; error: unknown }>) => {
+        const { count: n, error } = await req
+        if (error) throw error
+        return n ?? 0
+      }
+      const jobs = () => supabase.from('jobs').select('id', { count: 'exact', head: true }).is('deleted_at', null)
+      const [mine, retest, review, unassigned] = await Promise.all([
+        count(jobs().eq('assigned_tester_id', profile!.id).eq('scheduled_date', today).neq('status', 'cancelled')),
+        count(jobs().eq('status', 'needs_retest')),
+        isOwner ? count(supabase.from('tests').select('id', { count: 'exact', head: true }).is('deleted_at', null).eq('review_status', 'awaiting_review')) : Promise.resolve(0),
+        isOwner ? count(jobs().is('assigned_tester_id', null).in('status', ['scheduled', 'confirmed'])) : Promise.resolve(0),
+      ])
+      return { mine, retest, review, unassigned }
+    },
+  })
+  const d = q.data
+  const tiles: { label: string; value: number | undefined; to: string; show: boolean }[] = [
+    { label: 'My stops today', value: d?.mine, to: '/today', show: true },
+    { label: 'Tests awaiting review', value: d?.review, to: '/jobs', show: isOwner },
+    { label: 'Jobs needing a retest', value: d?.retest, to: '/jobs', show: true },
+    { label: 'Scheduled jobs with no tester', value: d?.unassigned, to: '/jobs', show: isOwner },
+  ]
+  return (
+    <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      {tiles.filter((t) => t.show).map((t) => (
+        <Link key={t.label} to={t.to} className="card flex min-h-20 flex-col justify-between hover:border-brand-600">
+          <span className="text-3xl font-bold text-slate-900">{t.value ?? '…'}</span>
+          <span className="text-sm text-slate-600">{t.label}</span>
+        </Link>
+      ))}
+    </section>
+  )
+}
+
 interface Alert { key: string; who: string; what: string; result: ComplianceResult; kind: 'cert' | 'kit'; link: string }
 
 export function HomePage() {
@@ -47,6 +87,7 @@ export function HomePage() {
   return (
     <div className="space-y-6">
       <PageHeader title={`Hi, ${profile?.name.split(' ')[0] ?? ''}`} subtitle={organization?.name} />
+      <WorkSummary />
 
       <section className="card">
         <h2 className="mb-3 text-lg font-semibold">Certifications and test kits</h2>
@@ -68,10 +109,6 @@ export function HomePage() {
         <p className="mt-3 text-xs text-slate-500">Tests can't be signed with an expired certification or a kit verified more than {rules.calibration_max_age_days} days earlier.</p>
       </section>
 
-      <section className="card text-slate-600">
-        <h2 className="mb-1 text-lg font-semibold text-slate-900">Coming next</h2>
-        <p>Customers, sites and assemblies with history, plus the spreadsheet import, arrive in the next release.</p>
-      </section>
     </div>
   )
 }

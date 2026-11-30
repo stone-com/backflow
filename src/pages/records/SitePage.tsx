@@ -9,6 +9,9 @@ import { requestGeocode } from '../../lib/geocode'
 import { ErrorNote, Field, Loading, PageHeader, SavedNote, Toggle } from '../../components/ui'
 import { SelectField, TextArea, TextField } from '../../components/form'
 import { useDraft } from '../../lib/useDraft'
+import { JOB_TYPE_LABELS, whenLabel } from '../../lib/jobs'
+import type { Job } from '../../lib/types'
+import { JobStatusBadge } from '../jobs/JobsPage'
 
 type SiteDraft = Omit<Site, 'id' | 'organization_id' | 'customer_id' | 'created_at' | 'deleted_at' | 'geocode_status'>
 
@@ -49,6 +52,7 @@ export function SitePage() {
       <PageHeader title={site ? (site.facility_name || site.street) : 'New site'}
         subtitle={<Link to={`/customers/${customer.id}`} className="text-brand-700 underline">{customer.name}</Link>} />
       {site && <AssembliesList site={site} assemblies={assemblies} />}
+      {site && <SiteJobs siteId={site.id} />}
       <SiteForm key={site?.id ?? 'new'} site={site} customer={customer} purveyors={purveyors} />
     </div>
   )
@@ -75,6 +79,42 @@ function AssembliesList({ site, assemblies }: { site: Site; assemblies: Assembly
                 </span>
               </span>
               {a.status !== 'active' && <span className="badge bg-slate-200 capitalize text-slate-700">{a.status}</span>}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function SiteJobs({ siteId }: { siteId: string }) {
+  const { isOwner } = useAuth()
+  const q = useQuery({
+    queryKey: ['site-jobs', siteId],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('jobs').select('*, tester:profiles(name)').eq('site_id', siteId).is('deleted_at', null)
+        .order('created_at', { ascending: false }).limit(20)
+      if (error) throw error
+      return data as (Job & { tester: { name: string } | null })[]
+    },
+  })
+  return (
+    <section className="card space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-lg font-semibold">Jobs</h2>
+        {isOwner && <Link to={`/jobs/new?site=${siteId}`} className="btn-secondary">New job</Link>}
+      </div>
+      <ErrorNote error={q.error} />
+      {q.data?.length === 0 && <p className="text-slate-600">No jobs at this site yet.</p>}
+      <ul className="divide-y divide-slate-100">
+        {q.data?.map((j) => (
+          <li key={j.id}>
+            <Link to={`/jobs/${j.id}`} className="flex min-h-11 flex-wrap items-center justify-between gap-2 py-2 hover:bg-slate-50">
+              <span>
+                <span className="block font-medium">#{j.job_number} · {JOB_TYPE_LABELS[j.job_type] ?? j.job_type}</span>
+                <span className="block text-sm text-slate-600">{[whenLabel(j), j.tester?.name].filter(Boolean).join(' · ')}</span>
+              </span>
+              <JobStatusBadge status={j.status} />
             </Link>
           </li>
         ))}

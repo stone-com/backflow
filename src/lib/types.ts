@@ -311,3 +311,104 @@ export interface ImportBatch {
   created_at: string
   rolled_back_at: string | null
 }
+
+// ---- M-C field test ----
+
+export type JobStatus = 'due' | 'contacted' | 'scheduled' | 'confirmed' | 'completed' | 'needs_retest' | 'cancelled'
+export type JobSource = 'manual' | 'auto_renew' | 'reminder_booking' | 'purveyor_due_list' | 'import'
+
+export interface Job {
+  id: string
+  organization_id: string
+  site_id: string
+  job_number: string | null
+  legacy_job_number: string | null
+  job_type: string
+  status: JobStatus
+  assigned_tester_id: string | null
+  scheduled_date: string | null
+  target_month: string | null
+  window_start: string | null
+  window_end: string | null
+  stop_order: number | null
+  confirmed_by: string | null
+  confirmed_at: string | null
+  source: JobSource
+  legacy_flag: string | null
+  arrival_note: string | null
+  estimated_minutes: number | null
+  arrived_at: string | null
+  left_at: string | null
+  notes: string | null
+  created_at: string
+  deleted_at: string | null
+}
+
+export interface JobAssembly { id: string; job_id: string; assembly_id: string; deleted_at: string | null }
+
+export type ReviewStatus = 'draft' | 'awaiting_review' | 'returned' | 'approved'
+export type PassFail = 'pass' | 'fail'
+
+export interface Test {
+  id: string
+  organization_id: string
+  job_id: string
+  assembly_id: string
+  tester_id: string
+  test_kit_id: string | null
+  reason: 'annual' | 'new_install' | 'repair' | 'relocation' | 'retest'
+  test_date: string
+  test_time: string | null
+  assembly_snapshot: Record<string, unknown>
+  initial_readings: Record<string, number | boolean | string | null>
+  initial_result: PassFail | null
+  repaired: boolean
+  repairs: import('./readings').Repairs
+  repair_description: string | null
+  repaired_by: string | null
+  repair_date: string | null
+  repair_time: string | null
+  could_not_repair: boolean
+  final_readings: Record<string, number | boolean | string | null>
+  final_result: PassFail | null
+  overall_result: PassFail | null
+  line_pressure_psi: number | null
+  held_backpressure: boolean | null
+  buffer: string | null
+  shutoff_1_status: 'tight' | 'leaking' | null
+  shutoff_2_status: 'tight' | 'leaking' | null
+  relief_valve_exercised: boolean | null
+  shutoff_closed_on_arrival: boolean | null
+  service_restored: boolean | null
+  rp_air_gap_ok: boolean | null
+  detector_meter_reading: number | null
+  detector_meter_unit: 'gallons' | 'cubic_feet' | null
+  comments: string | null
+  confined_space: boolean | null
+  warnings: string[]
+  signed_at: string | null
+  signer_name: string | null
+  cert_number_snapshot: string | null
+  cert_expiry_snapshot: string | null
+  kit_snapshot: { make: string; model: string | null; serial_number: string; last_lab_verification_date: string | null } | null
+  review_status: ReviewStatus
+  review_notes: string | null
+  locked: boolean
+  updated_at: string
+  created_at: string
+  deleted_at: string | null
+}
+
+export interface TestSignature { id: string; test_id: string; kind: 'initial' | 'final'; signer_name: string; image_data: string; signed_at: string }
+
+export interface Photo {
+  id: string
+  site_id: string
+  assembly_id: string | null
+  test_id: string | null
+  kind: 'location' | 'nameplate' | 'repair' | 'other'
+  storage_path: string
+  caption: string | null
+  taken_at: string | null
+  created_at: string
+}
